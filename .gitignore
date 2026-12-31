@@ -1,0 +1,24 @@
+# JavaScript dependencies and build output
+node_modules/
+.pnpm-store/
+.next/
+/out/
+/dist/
+/coverage/
+*.tsbuildinfo
+/next-env.d.ts
+
+# Local environment, credentials, and samples
+.env
+.env.*
+!.env.example
+/.secrets/
+/local-data/
+/supabase/.temp/
+*.pem
+*.key
+
+# Logs and OS metadata
+*.log
+.DS_Store
+Thumbs.db
