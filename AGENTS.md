@@ -4,7 +4,7 @@
 
 - Use [README.md](README.md) for the product scope, roadmap, and public deployment. This guide covers engineering decisions and verification.
 - The first release is a responsive web app and PWA for shoppers in Taiwan. Prioritize scheduled, read-only Gmail sync and manual text import. Start with merchants and message types supported by verified examples.
-- `site/` contains the public interactive prototype. Keep it runnable as static assets and use synthetic data. Build the production application with the planned Next.js, TypeScript, and Supabase stack when feature development starts.
+- `site/` contains the interactive interface and synthetic sample data. Next.js and the production Cloudflare Worker share the TypeScript API in `server/` and the Supabase data model.
 - Browser extensions and iOS Share Extensions are out of scope. Use user-directed text import for sources that lack authorized automated access. Use official carrier APIs or tracking links and respect website access restrictions.
 
 ## Data and ingestion
@@ -27,4 +27,4 @@
 - Use the Node.js and pnpm versions documented in [README.md](README.md) and pinned in `.node-version` and `package.json`. Regenerate `pnpm-lock.yaml` when dependencies change.
 - Write UTF-8 text with LF line endings and a final newline. Run `pnpm format:check` before committing. Scope formatting changes to the work at hand.
 - For ingestion changes, verify relevant cases for promotional mail, duplicate delivery, out-of-order updates, ambiguous matches, and split shipments. Use fresh end-to-end checks for URLs or deployment changes.
-- The `parcel-os` Worker serves the public prototype from `site/`. Deploy only that asset directory. Keep credentials and deploy tokens outside the repository. See the README for the local preview and Cloudflare deployment commands.
+- The `parcel-os` Worker serves the production API and static assets from `site/`. GitHub Actions builds and verifies the Worker before deployment from `main`. Store runtime credentials in Cloudflare and the scoped deployment token in GitHub Actions secrets.

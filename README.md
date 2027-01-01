@@ -2,7 +2,7 @@
 
 Parcel OS 是為台灣跨平台購物設計的訂單與包裹管理工具。把分散在商城、品牌官網和獨立店家的訂單通知集中起來，讓使用者在手機和電腦上查看出貨、超商取件、付款與退款進度。
 
-[開啟 Parcel OS](https://parcel.chuen666666.com/) 可使用 Google 登入、手動新增、編輯或移除包裹，也可貼上通知，確認擷取欄位後再儲存。清單提供搜尋、狀態篩選、示範資料和物流時間軸。新增資料目前只儲存在當前瀏覽器，Gmail 自動同步和雲端資料庫仍在規劃中。開發指引見 [AGENTS.md](AGENTS.md)。
+[開啟 Parcel OS](https://parcel.chuen666666.com/) 可使用 Google 登入、手動新增、編輯或移除包裹，也可貼上通知，確認擷取欄位後再儲存。Supabase 設定生效後，登入同一個 Firebase 帳號即可在不同裝置查看雲端包裹。未登入或雲端尚未啟用時可使用瀏覽器儲存。既有本機紀錄可由使用者主動複製基本欄位到雲端。開發指引見 [AGENTS.md](AGENTS.md)。
 
 ## 第一版範圍
 
@@ -27,32 +27,35 @@ Parcel OS 是為台灣跨平台購物設計的訂單與包裹管理工具。把�
 
 瀏覽器擴充功能與 iOS 分享擴充功能不在開發範圍。AI 預設關閉，日後若啟用，只提供結構化欄位建議，狀態更新仍須通過規則驗證。
 
-正式應用預計採用 Next.js、TypeScript、Tailwind CSS 與 Supabase，以 PostgreSQL 保存使用者資料。所有裝置使用相同後端。Gmail 收信程式和訂單辨識流程各自處理，方便後續新增來源。
+應用以 Next.js、TypeScript 和 Supabase PostgreSQL 提供整合流程。Next.js 開發伺服器和 Cloudflare Worker 共用 API、包裹介面及資料模型。Worker 驗證 Firebase ID token 後，以服務端憑證存取 PostgreSQL。RLS 保護資料表，瀏覽器只使用 Parcel OS API。
 
 ## 本機開發
 
-本機與 CI 預設用 Node.js 24 LTS，也支援 Node.js 26 LTS。套件管理使用 pnpm 11.25.0。開發相依套件目前用於格式檢查。
+本機與 CI 預設用 Node.js 24 LTS，也支援 Node.js 26 LTS。套件管理使用 pnpm 11.25.0。
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm dev
 pnpm format:check
-python -m http.server 4173 --bind 127.0.0.1 --directory site
+pnpm typecheck
+pnpm test
 ```
 
-開啟 [本機雛形](http://localhost:4173/) 即可預覽 `site/` 內的靜態頁面。可用 `pnpm format` 套用格式。Git、EditorConfig 與 Prettier 均採用 LF 換行。
+開啟 [本機應用](http://localhost:3000/) 即可查看頁面與 API。單獨預覽靜態介面時，可用 `python -m http.server 4173 --bind 127.0.0.1 --directory site`。可用 `pnpm format` 套用格式。Git、EditorConfig 與 Prettier 均採用 LF 換行。
 
-啟用 Supabase 與 Gmail 整合時，將 [`.env.example`](.env.example) 複製為 `.env.local` 再填入本機設定。真實信件、OAuth 憑證和取件碼只放在本機或核准的服務端環境。未去識別化的樣本可放在已忽略的 `local-data/`。
+啟用 Supabase 與 Gmail 整合時，將 [`.env.example`](.env.example) 複製為 `.env.local` 再填入本機設定。真實郵件只會在同步期間處理。測試使用合成或去識別化的樣本。
 
 Google 登入由專用 Firebase 專案 `parcel-os-chuen666666` 提供，授權網域包含 `parcel.chuen666666.com` 與 `localhost`。[`site/firebase-config.js`](site/firebase-config.js) 僅存放 Firebase Web App 的公開設定。更換專案時，請啟用 Google 提供者並更新已授權網域。[Firebase Google 登入文件](https://firebase.google.com/docs/auth/web/google-signin)
 
 ## 部署
 
-Cloudflare 的 `parcel-os` Worker 將 `site/` 發布至 [parcel.chuen666666.com](https://parcel.chuen666666.com/)。版控推送觸發 GitHub 格式檢查，Worker 目前以手動方式發布。Pages 專案已連到 `main`，正式與預覽自動部署均停用。
+Cloudflare 的 `parcel-os` Worker 使用 [parcel.chuen666666.com](https://parcel.chuen666666.com/)。GitHub Actions 在 PR 與推送時驗證格式、型別、PostgreSQL 遷移與 Worker 套件。通過後，`main` 的推送使用同一個已驗證套件部署。需在 repo 的 Actions secrets 設定僅限此 Worker 的 `CLOUDFLARE_API_TOKEN`，部署流程也可從 GitHub 手動重跑。
 
-可從本 repo 根目錄用已登入的 [Cloudflare CLI](https://developers.cloudflare.com/cf/get-started/) 部署靜態檔案。部署目標取自 `package.json` 的 `parcel-os`。
+### 正式站整合
 
-```sh
-cf deploy ./site
-```
+1. 在 Parcel OS 的 Supabase 專案套用 [資料庫遷移](supabase/migrations/202701010001_parcel_cloud.sql)。將 `SUPABASE_URL` 與伺服器專用 `SUPABASE_SECRET_KEY` 設為 Cloudflare Worker 的執行環境設定。
+2. 在 Google Cloud 啟用 Gmail API 並建立 Gmail 專用的 Web OAuth client。正式回呼網址為 `https://parcel.chuen666666.com/api/gmail/callback`，本機可另加 `http://localhost:3000/api/gmail/callback`。授權範圍為 `gmail.readonly`。
+3. 將 `GMAIL_CLIENT_ID`、`GMAIL_CLIENT_SECRET` 與 Base64 編碼的 32 位元組隨機 `GMAIL_TOKEN_KEY` 設為 Worker 執行環境密鑰。此金鑰保護 Gmail refresh token，正式環境重新部署時須保留同一把金鑰。
+4. 查看 [整合狀態](https://parcel.chuen666666.com/api/status)。服務設定完成後，再從網站登入並授權 Gmail。Cloudflare 每 15 分鐘輪詢一個連線，使用者也可手動同步。
 
-正式應用的 Supabase Auth 與 Google OAuth 回呼網址會在整合時個別設定。
+Gmail 初次同步擷取最近 14 天內最多十封符合查詢的通知，後續使用 Gmail history 游標。只有支援商家、符合交易條件且可擷取識別碼的純文字內容會進待確認清單；目前需使用者核對後建單。同步會保存必要的結構化欄位與來源識別碼，撤銷 Gmail 授權時清除該連線的通知紀錄。Google 外部測試模式的 Gmail 授權通常每七天需重新授權；開放公開使用前須處理適用的 OAuth 驗證與資料政策。

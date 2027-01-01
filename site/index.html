@@ -13,6 +13,7 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="styles.css" />
     <script defer src="app.js"></script>
+    <script defer src="cloud.js"></script>
     <script type="module" src="auth.js"></script>
     <title>Parcel OS | 包裹總覽</title>
   </head>
@@ -49,7 +50,9 @@
       <section class="intro" aria-labelledby="page-title">
         <div>
           <h1 id="page-title">包裹總覽</h1>
-          <p>查看出貨、取件與付款進度。手動新增的資料儲存在此瀏覽器。</p>
+          <p id="storage-summary">
+            查看出貨、取件與付款進度。未登入時，資料儲存在此瀏覽器。
+          </p>
           <p id="auth-status" role="status" hidden></p>
         </div>
         <div class="actions">
@@ -167,6 +170,46 @@
           </p>
         </section>
       </div>
+
+      <section
+        id="cloud-controls"
+        class="panel cloud-panel"
+        aria-labelledby="cloud-heading"
+        hidden
+      >
+        <div>
+          <h2 id="cloud-heading">雲端與 Gmail</h2>
+          <p id="cloud-status" role="status"></p>
+        </div>
+        <div class="actions">
+          <button id="copy-local" class="button secondary" type="button" hidden>
+            複製本機包裹到雲端
+          </button>
+          <button
+            id="gmail-connect"
+            class="button secondary"
+            type="button"
+            hidden
+          >
+            授權 Gmail 唯讀
+          </button>
+          <button id="gmail-sync" class="button primary" type="button" hidden>
+            立即同步
+          </button>
+          <button
+            id="gmail-disconnect"
+            class="button secondary"
+            type="button"
+            hidden
+          >
+            撤銷 Gmail 授權
+          </button>
+        </div>
+        <div id="gmail-review-panel" hidden>
+          <h3>待確認 Gmail 通知</h3>
+          <ul id="gmail-review"></ul>
+        </div>
+      </section>
 
       <footer class="footer">
         <span>Parcel OS</span>

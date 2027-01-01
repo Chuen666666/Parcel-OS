@@ -112,6 +112,10 @@ const formFields = [
 ];
 
 let personalParcels = [];
+let localParcels = [];
+let editorId;
+let editingRevision;
+let reviewMessageId;
 let activeFilter = "all";
 let selectedId;
 let editingId;
@@ -119,7 +123,7 @@ let source = "手動新增";
 
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
-  if (Array.isArray(saved)) personalParcels = saved;
+  if (Array.isArray(saved)) localParcels = personalParcels = saved;
   sampleToggle.checked = localStorage.getItem(sampleSettingKey) !== "false";
 } catch {
   byId("feedback").textContent = "無法讀取此瀏覽器的包裹紀錄。";
@@ -226,11 +230,14 @@ function chooseFilter(filter) {
   }
 }
 
-function openEditor(values = {}, importSource = "手動新增") {
+function openEditor(values = {}, importSource = "手動新增", gmailMessage) {
   parcelForm.reset();
   editingId = values.id;
+  editingRevision = values.updatedAt;
+  editorId = editingId || crypto.randomUUID();
+  reviewMessageId = gmailMessage;
   source = values.source || importSource;
-  byId("source-note").hidden = importSource !== "文字匯入";
+  byId("source-note").hidden = importSource === "手動新增";
   byId("remove-parcel").hidden = !editingId;
   byId("parcel-dialog-title").textContent = editingId ? "編輯包裹" : "新增包裹";
   formError.hidden = true;
@@ -248,7 +255,7 @@ function saveParcels(next) {
     formError.hidden = false;
     return false;
   }
-  personalParcels = next;
+  localParcels = personalParcels = next;
   return true;
 }
 
@@ -317,7 +324,7 @@ importForm.addEventListener("submit", (event) => {
   openEditor(values, "文字匯入");
 });
 
-parcelForm.addEventListener("submit", (event) => {
+parcelForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const formData = new FormData(parcelForm);
   const values = Object.fromEntries(
@@ -339,14 +346,33 @@ parcelForm.addEventListener("submit", (event) => {
   }
   const parcel = {
     ...values,
-    id: editingId || crypto.randomUUID(),
+    id: editorId,
     source,
     events,
   };
   const next = oldParcel
     ? personalParcels.map((entry) => (entry.id === parcel.id ? parcel : entry))
     : [parcel, ...personalParcels];
-  if (!saveParcels(next)) return;
+  if (cloudActive) {
+    const button = parcelForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      if (
+        !(await writeCloudParcel("PUT", {
+          ...parcel,
+          updatedAt: editingRevision,
+          reviewMessageId,
+        }))
+      )
+        return;
+    } catch (error) {
+      formError.textContent = error.message;
+      formError.hidden = false;
+      return;
+    } finally {
+      button.disabled = false;
+    }
+  } else if (!saveParcels(next)) return;
 
   selectedId = parcel.id;
   searchBox.value = "";
@@ -360,13 +386,37 @@ byId("remove-parcel").addEventListener("click", () => {
   const parcel = personalParcels.find((entry) => entry.id === editingId);
   if (!parcel) return;
   byId("remove-description").textContent =
-    "將從此瀏覽器移除「" + parcel.name + "」及其時間軸。";
+    (cloudActive ? "將從你的雲端帳號移除「" : "將從此瀏覽器移除「") +
+    parcel.name +
+    "」及其時間軸。";
   removeDialog.showModal();
 });
-byId("remove-form").addEventListener("submit", (event) => {
+byId("remove-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   removeDialog.close();
-  if (!saveParcels(personalParcels.filter((parcel) => parcel.id !== editingId)))
+  if (cloudActive) {
+    const parcel = personalParcels.find((entry) => entry.id === editingId);
+    if (!parcel) return;
+    const button = byId("remove-parcel");
+    button.disabled = true;
+    try {
+      if (
+        !(await writeCloudParcel("DELETE", {
+          ...parcel,
+          updatedAt: editingRevision,
+        }))
+      )
+        return;
+    } catch (error) {
+      formError.textContent = error.message;
+      formError.hidden = false;
+      return;
+    } finally {
+      button.disabled = false;
+    }
+  } else if (
+    !saveParcels(personalParcels.filter((parcel) => parcel.id !== editingId))
+  )
     return;
   parcelDialog.close();
   render();

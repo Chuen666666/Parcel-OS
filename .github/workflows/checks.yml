@@ -1,16 +1,17 @@
-name: Repository checks
+name: Verify and deploy
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  format:
-    name: Check formatting
+  verify:
+    name: Verify application
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -22,3 +23,62 @@ jobs:
       - uses: pnpm/action-setup@v6
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm build:worker
+      - run: pnpm exec cf deploy --prebuilt --dry-run
+      - name: Save verified Worker build
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: parcel-worker
+          path: .cloudflare/output/v1/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+  deploy:
+    name: Deploy to Cloudflare
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: parcel-os-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - uses: pnpm/action-setup@v6
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          name: parcel-worker
+          path: .cloudflare/output/v1/
+      - name: Deploy verified Worker
+        id: release
+        env:
+          CLOUDFLARE_ACCOUNT_ID: 5a9222b2814ead3b024f209f088c62fb
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_SEND_TELEMETRY: "false"
+        run: |
+          latest="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "A newer main commit is available. Skipping this release."
+            exit 0
+          fi
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::The repository secret CLOUDFLARE_API_TOKEN is missing."
+            exit 1
+          fi
+          pnpm run deploy
+          echo "published=true" >> "$GITHUB_OUTPUT"
+      - name: Verify production API
+        if: steps.release.outputs.published == 'true'
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --retry 6 --retry-all-errors --retry-delay 5 \
+            https://parcel.chuen666666.com/api/status | jq -e 'has("cloud") and has("gmail")'

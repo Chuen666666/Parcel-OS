@@ -476,6 +476,39 @@ select {
   accent-color: var(--green);
 }
 
+.cloud-panel {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  margin-top: 18px;
+}
+
+.cloud-panel p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+#gmail-review {
+  list-style: none;
+  padding: 0;
+}
+
+#gmail-review li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8rem;
+}
+
+#gmail-review li span {
+  flex: 1 1 150px;
+  overflow-wrap: anywhere;
+}
+
 dialog {
   max-width: min(560px, calc(100% - 24px));
   width: 100%;

@@ -20,7 +20,8 @@ async function initializeAuthentication() {
   authSdk.onAuthStateChanged(auth, (user) => {
     signInButton.hidden = Boolean(user);
     signOutButton.hidden = !user;
-    showStatus(user ? "Google 已登入。包裹仍儲存在此瀏覽器。" : "");
+    showStatus(user ? "Google 已登入。" : "");
+    window.dispatchEvent(new CustomEvent("parcel-auth", { detail: user }));
   });
 
   signInButton.addEventListener("click", async () => {
