@@ -1,4 +1,3 @@
-// Public Firebase Web app configuration for Parcel OS.
 export const firebaseConfig = {
   apiKey: "AIzaSyAF2h_aER5SUshMqKtcs-ZfXcWoIKiFR6w",
   authDomain: "parcel-os-chuen666666.firebaseapp.com",

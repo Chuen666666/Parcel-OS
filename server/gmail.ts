@@ -255,7 +255,7 @@ export async function finishGmail(
       }
     }
   } catch {
-    // Avoid logging the OAuth code, token, or provider response.
+    outcome = "failed";
   }
   return new Response(null, {
     status: 303,
