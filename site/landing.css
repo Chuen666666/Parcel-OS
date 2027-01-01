@@ -114,6 +114,15 @@
   border-top: 1px solid var(--line);
 }
 
+.landing-footer strong {
+  color: var(--ink);
+}
+
+.landing-footer p {
+  margin-top: 4px;
+  line-height: 1.6;
+}
+
 @media (max-width: 860px) {
   .landing,
   .landing-footer {

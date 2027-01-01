@@ -108,6 +108,9 @@ dd {
 .repository:hover {
   text-decoration: underline;
 }
+.repository-button {
+  text-decoration: none;
+}
 .intro {
   display: flex;
   align-items: end;
@@ -467,6 +470,8 @@ select {
 }
 .footer {
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   padding-block: 20px 30px;
   color: var(--muted);
   font-size: 0.8rem;
