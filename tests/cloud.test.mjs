@@ -59,7 +59,7 @@ test("migration isolates accounts, preserves split shipments, and rejects stale 
     await db.exec(
       await readFile(
         new URL(
-          "../supabase/migrations/202701010001_parcel_cloud.sql",
+          "../supabase/migrations/20270101152512_parcel_cloud.sql",
           import.meta.url,
         ),
         "utf8",

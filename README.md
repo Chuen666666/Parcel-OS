@@ -53,7 +53,7 @@ Cloudflare 的 `parcel-os` Worker 使用 [parcel.chuen666666.com](https://parcel
 
 ### 正式站整合
 
-1. 在 Parcel OS 的 Supabase 專案套用 [資料庫遷移](supabase/migrations/202701010001_parcel_cloud.sql)。將 `SUPABASE_URL` 與伺服器專用 `SUPABASE_SECRET_KEY` 設為 Cloudflare Worker 的執行環境設定。
+1. 在 Parcel OS 的 Supabase 專案套用 [資料庫遷移](supabase/migrations/20270101152512_parcel_cloud.sql)。將 `SUPABASE_URL` 與伺服器專用 `SUPABASE_SECRET_KEY` 設為 Cloudflare Worker 的執行環境設定。
 2. 在 Google Cloud 啟用 Gmail API 並建立 Gmail 專用的 Web OAuth client。正式回呼網址為 `https://parcel.chuen666666.com/api/gmail/callback`，本機可另加 `http://localhost:3000/api/gmail/callback`。授權範圍為 `gmail.readonly`。
 3. 將 `GMAIL_CLIENT_ID`、`GMAIL_CLIENT_SECRET` 與 Base64 編碼的 32 位元組隨機 `GMAIL_TOKEN_KEY` 設為 Worker 執行環境密鑰。此金鑰保護 Gmail refresh token，正式環境重新部署時須保留同一把金鑰。
 4. 查看 [整合狀態](https://parcel.chuen666666.com/api/status)。服務設定完成後，再從網站登入並授權 Gmail。Cloudflare 每 15 分鐘輪詢一個連線，使用者也可手動同步。
