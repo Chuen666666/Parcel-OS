@@ -5,7 +5,7 @@ export default defineConfig({
   worker: {
     name: "parcel-os",
     entrypoint,
-    compatibilityDate: "2027-01-01",
+    compatibilityDate: "2026-12-31",
     env: { ASSETS: bindings.assets() },
     assets: { runWorkerFirst: ["/api/*"] },
     observability: {

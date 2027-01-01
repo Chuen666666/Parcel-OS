@@ -28,6 +28,7 @@ jobs:
       - run: pnpm build
       - run: pnpm build:worker
       - run: pnpm exec cf deploy --prebuilt --dry-run
+      - run: pnpm exec cf workers check --prebuilt --outfile .cloudflare/worker-startup.cpuprofile
       - name: Save verified Worker build
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v7
