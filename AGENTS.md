@@ -3,6 +3,7 @@
 ## Product scope
 
 - Use [README.md](README.md) for the product scope, roadmap, and public deployment. This guide covers engineering decisions and verification.
+- Maintain the Traditional Chinese and English versions of public documentation together. Use [CONTRIBUTING.md](CONTRIBUTING.md) for the public contribution workflow.
 - The first release is a responsive web app and PWA for shoppers in Taiwan. Prioritize scheduled, read-only Gmail sync and manual text import. Start with merchants and message types supported by verified examples.
 - `site/` contains the public introduction at `/` and the dashboard at `/parcels/`. Signed-in visitors on the home page go to their dashboard and can open the introduction through `/?view=about`. Sample parcels are opt-in for guests. Next.js and the production Cloudflare Worker share the TypeScript API in `server/` and the Supabase data model.
 - Browser extensions and iOS Share Extensions are out of scope. Use user-directed text import for sources that lack authorized automated access. Use official carrier APIs or tracking links and respect website access restrictions.

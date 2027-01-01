@@ -1,10 +1,21 @@
 # Parcel OS
 
-Parcel OS 是為台灣跨平台購物設計的訂單與包裹管理工具。把分散在商城、品牌官網和獨立店家的訂單通知集中起來，讓使用者在手機和電腦上查看出貨、超商取件、付款與退款進度。
+[![CI 與部署](https://github.com/Chuen666666/Parcel-OS/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/Chuen666666/Parcel-OS/actions/workflows/checks.yml)
+[![MIT 授權](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[Parcel OS 首頁](https://parcel.chuen666666.com/) 為訪客介紹使用方式，也可直接使用 Google 登入。登入後會進入自己的[包裹總覽](https://parcel.chuen666666.com/parcels/)，授權 Gmail 唯讀存取後，系統會定期擷取購物通知，供使用者核對。簡訊、App 或 LINE 通知可以整段貼上，先預覽擷取結果，再編輯需要更正的欄位。比對到既有包裹時會更新進度。總覽保留「使用說明」連結。登入同一個 Firebase 帳號即可跨裝置查看雲端包裹。未登入或雲端尚未啟用時可使用瀏覽器儲存。
+繁體中文 · [English](README.en.md)
 
-[台灣網購平台通知管道](docs/merchant-notifications.md) 按平台整理出貨、配送及到店通知的 Email、App 推播、簡訊與 LINE 管道。開發指引見 [AGENTS.md](AGENTS.md)。
+Parcel OS 是為台灣跨平台購物設計的訂單與包裹管理工具。把分散在商城、品牌官網和獨立店家的通知集中起來，從手機或電腦查看出貨、超商取件和付款進度。
+
+[正式站](https://parcel.chuen666666.com/) · [包裹總覽](https://parcel.chuen666666.com/parcels/) · [使用說明](https://parcel.chuen666666.com/?view=about) · [回報 Issue](https://github.com/Chuen666666/Parcel-OS/issues/new)
+
+使用 Google 登入後會進入個人的包裹總覽，另行授權 Gmail 唯讀存取即可定期擷取購物通知。簡訊、App 或 LINE 通知也能整段貼上，預覽並核對擷取結果後儲存；比對到既有包裹時會更新進度。未登入或雲端尚未啟用時，紀錄可留在瀏覽器。
+
+## 專案文件
+
+- [台灣網購平台通知管道](docs/merchant-notifications.md) · [English](docs/merchant-notifications.en.md)
+- [貢獻指南](docs/contributing.zh-TW.md) · [English](CONTRIBUTING.md)
+- [工程決策與驗證指引](AGENTS.md)（英文）
 
 ## 第一版範圍
 
@@ -26,6 +37,8 @@ Parcel OS 是為台灣跨平台購物設計的訂單與包裹管理工具。把�
 | 商家辨識   | 支援未知商家的通用解析、繁中／簡中／英文通知、具版本與樣本的商家規則，以及人工更正。                                         |
 | 物流與付款 | 擴充超商及宅配承運商、取件提醒、分批出貨、貨到付款、取消、退貨和退款。查件優先使用官方或授權介面，也可提供官方查件連結。     |
 | 通知來源   | 按實際效益評估 Outlook、Android 授權通知與使用者設定的 iOS 捷徑。iOS 簡訊和其他 App 通知以使用者貼上文字為入口。             |
+| 雙語文件   | 維護繁中與英文 README、貢獻指南及平台通知對照表，新增重要的使用或部署文件時同步兩個版本。                                    |
+| 網站語言   | 規劃首頁、包裹總覽及操作提示的繁中／英文切換。預設繁中，並保留使用者的語言選擇。                                             |
 | 其他介面   | 視需求評估原生 App、推播、LINE、Discord 和家庭共享。                                                                         |
 
 瀏覽器擴充功能與 iOS 分享擴充功能不在開發範圍。AI 預設關閉，日後若啟用，只提供結構化欄位建議，狀態更新仍須通過規則驗證。
@@ -62,3 +75,7 @@ Cloudflare 的 `parcel-os` Worker 使用 [parcel.chuen666666.com](https://parcel
 4. 查看 [整合狀態](https://parcel.chuen666666.com/api/status)。服務設定完成後，再從網站登入並授權 Gmail。Cloudflare 每 15 分鐘輪詢一個連線，使用者也可手動同步。
 
 Gmail 初次同步擷取最近 14 天內最多十封符合查詢的通知，後續使用 Gmail history 游標。只有支援商家、符合交易條件且可擷取識別碼的純文字內容會進待確認清單；目前需使用者核對後建單。同步會保存必要的結構化欄位與來源識別碼，撤銷 Gmail 授權時清除該連線的通知紀錄。Google 外部測試模式的 Gmail 授權通常每七天需重新授權；開放公開使用前須處理適用的 OAuth 驗證與資料政策。
+
+## 授權
+
+Parcel OS 採用 [MIT License](LICENSE)。
