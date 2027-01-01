@@ -480,13 +480,27 @@ select {
   display: grid;
   gap: 12px;
   padding: 20px;
-  margin-top: 18px;
+  margin-bottom: 23px;
+  background: var(--green-soft);
+}
+
+.cloud-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
 }
 
 .cloud-panel p {
   margin-top: 4px;
   color: var(--muted);
   font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.manual-actions {
+  padding: 0 19px 12px;
 }
 
 #gmail-review {
@@ -648,5 +662,15 @@ dialog textarea {
   }
   .form-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 380px) {
+  .topbar-inner {
+    min-height: 57px;
+    height: auto;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-block: 8px;
   }
 }

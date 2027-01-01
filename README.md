@@ -2,7 +2,9 @@
 
 Parcel OS 是為台灣跨平台購物設計的訂單與包裹管理工具。把分散在商城、品牌官網和獨立店家的訂單通知集中起來，讓使用者在手機和電腦上查看出貨、超商取件、付款與退款進度。
 
-[開啟 Parcel OS](https://parcel.chuen666666.com/) 可使用 Google 登入、手動新增、編輯或移除包裹，也可貼上通知，確認擷取欄位後再儲存。Supabase 設定生效後，登入同一個 Firebase 帳號即可在不同裝置查看雲端包裹。未登入或雲端尚未啟用時可使用瀏覽器儲存。既有本機紀錄可由使用者主動複製基本欄位到雲端。開發指引見 [AGENTS.md](AGENTS.md)。
+[Parcel OS 首頁](https://parcel.chuen666666.com/) 為訪客介紹使用方式，也可直接使用 Google 登入。登入後會進入自己的[包裹總覽](https://parcel.chuen666666.com/parcels/)，授權 Gmail 唯讀存取後，系統會定期擷取購物通知，供使用者核對與建單。其他管道的通知可貼上文字或手動新增。總覽保留「使用說明」連結，可隨時回到介紹頁。登入同一個 Firebase 帳號即可跨裝置查看雲端包裹。未登入或雲端尚未啟用時可使用瀏覽器儲存。
+
+[台灣網購平台通知管道](docs/merchant-notifications.md) 按平台整理出貨、配送及到店通知的 Email、App 推播、簡訊與 LINE 管道。開發指引見 [AGENTS.md](AGENTS.md)。
 
 ## 第一版範圍
 
@@ -41,7 +43,7 @@ pnpm typecheck
 pnpm test
 ```
 
-開啟 [本機應用](http://localhost:3000/) 即可查看頁面與 API。單獨預覽靜態介面時，可用 `python -m http.server 4173 --bind 127.0.0.1 --directory site`。可用 `pnpm format` 套用格式。Git、EditorConfig 與 Prettier 均採用 LF 換行。
+開啟[本機首頁](http://localhost:3000/)或[包裹總覽](http://localhost:3000/parcels)即可查看頁面與 API。單獨預覽靜態介面時，可用 `python -m http.server 4173 --bind 127.0.0.1 --directory site`。可用 `pnpm format` 套用格式。Git、EditorConfig 與 Prettier 均採用 LF 換行。
 
 啟用 Supabase 與 Gmail 整合時，將 [`.env.example`](.env.example) 複製為 `.env.local` 再填入本機設定。真實郵件只會在同步期間處理。測試使用合成或去識別化的樣本。
 

@@ -46,7 +46,7 @@ test("unconfigured setup remains local and private API routes require Firebase i
   assert.equal(callback.status, 303);
   assert.equal(
     callback.headers.get("location"),
-    "https://parcel.chuen666666.com/?gmail=failed",
+    "https://parcel.chuen666666.com/parcels/?gmail=failed",
   );
 });
 

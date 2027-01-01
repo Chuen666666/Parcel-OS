@@ -260,7 +260,7 @@ export async function finishGmail(
   return new Response(null, {
     status: 303,
     headers: {
-      location: appOrigin(env) + "/?gmail=" + outcome,
+      location: appOrigin(env) + "/parcels/?gmail=" + outcome,
       "set-cookie": oauthCookie(env, "", 0),
       "cache-control": "no-store",
     },

@@ -64,10 +64,10 @@ function showGmailReview(result) {
     : "";
   showCloudStatus(
     connected
-      ? "Gmail 已授權唯讀。" + lastSync
+      ? "Gmail 已連線，會定期擷取購物通知。" + lastSync
       : result.status === "reauthorize"
         ? "Gmail 授權已失效，請重新授權。"
-        : "可授權 Gmail 讀取購物通知。",
+        : "已登入。授權 Gmail 後即可開始同步。",
   );
 
   const list = byId("gmail-review");
@@ -133,10 +133,11 @@ window.addEventListener("parcel-auth", async ({ detail: user }) => {
   const generation = ++cloudSession;
   cloudUser = user;
   cloudActive = false;
-  personalParcels = localParcels;
+  personalParcels = user ? [] : localParcels;
+  sampleToggle.disabled = Boolean(user);
+  byId("sample-controls").hidden = Boolean(user);
   for (const dialog of [removeDialog, parcelDialog, importDialog])
     if (dialog.open) dialog.close();
-  byId("cloud-controls").hidden = !user;
   byId("storage-summary").textContent =
     "查看出貨、取件與付款進度。目前使用此瀏覽器的包裹紀錄。";
   for (const id of [
@@ -149,7 +150,10 @@ window.addEventListener("parcel-auth", async ({ detail: user }) => {
     byId(id).hidden = true;
   byId("gmail-review").replaceChildren();
   render();
-  if (!user) return;
+  if (!user) {
+    showCloudStatus("先使用 Google 登入，再授權 Gmail。");
+    return;
+  }
   showCloudStatus("正在檢查雲端連線。");
   try {
     const response = await fetch("/api/status");
@@ -157,20 +161,20 @@ window.addEventListener("parcel-auth", async ({ detail: user }) => {
     const status = await response.json();
     if (generation !== cloudSession) return;
     if (!status.cloud) {
+      personalParcels = localParcels;
+      render();
       showCloudStatus("雲端儲存尚未啟用，目前仍使用本機資料。");
       return;
     }
     cloudActive = true;
-    personalParcels = [];
     for (const dialog of [removeDialog, parcelDialog, importDialog])
       if (dialog.open) dialog.close();
-    render();
     await refreshCloud(user);
     if (generation !== cloudSession) return;
     byId("storage-summary").textContent =
       "包裹已連到你的雲端帳號。其他裝置登入相同帳號即可查看。";
-    showCloudStatus("雲端儲存已啟用。");
     if (status.gmail) await refreshGmail(user);
+    else showCloudStatus("Gmail 同步尚未啟用。");
     const url = new URL(location.href);
     if (generation === cloudSession && url.searchParams.has("gmail")) {
       const outcome = url.searchParams.get("gmail");

@@ -3,7 +3,9 @@ import { join } from "node:path";
 
 const mediaTypes: Record<string, string> = {
   "index.html": "text/html; charset=utf-8",
+  "parcels/index.html": "text/html; charset=utf-8",
   "styles.css": "text/css; charset=utf-8",
+  "landing.css": "text/css; charset=utf-8",
   "app.js": "text/javascript; charset=utf-8",
   "cloud.js": "text/javascript; charset=utf-8",
   "auth.js": "text/javascript; charset=utf-8",
@@ -18,7 +20,8 @@ export async function GET(
   context: { params: Promise<{ asset?: string[] }> },
 ) {
   const { asset = [] } = await context.params;
-  const name = asset.join("/") || "index.html";
+  const path = asset.join("/");
+  const name = path === "parcels" ? "parcels/index.html" : path || "index.html";
   if (!Object.hasOwn(mediaTypes, name))
     return new Response("Not found", { status: 404 });
   const contents = await readFile(join(process.cwd(), "site", name));

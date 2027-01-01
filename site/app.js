@@ -124,7 +124,7 @@ let source = "手動新增";
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
   if (Array.isArray(saved)) localParcels = personalParcels = saved;
-  sampleToggle.checked = localStorage.getItem(sampleSettingKey) !== "false";
+  sampleToggle.checked = localStorage.getItem(sampleSettingKey) === "true";
 } catch {
   byId("feedback").textContent = "無法讀取此瀏覽器的包裹紀錄。";
 }
@@ -163,9 +163,10 @@ function renderDetails(parcel) {
 }
 
 function render() {
-  const all = sampleToggle.checked
-    ? personalParcels.concat(samples)
-    : personalParcels;
+  const all =
+    sampleToggle.checked && !sampleToggle.disabled
+      ? personalParcels.concat(samples)
+      : personalParcels;
   const search = searchBox.value.trim().normalize("NFKC").toLowerCase();
   const visible = all.filter((parcel) => {
     if (activeFilter !== "all" && activeFilter !== parcel.state) return false;

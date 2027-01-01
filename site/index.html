@@ -5,323 +5,112 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="在一個地方查看台灣網購包裹、取件和付款進度。"
+      content="Parcel OS 幫你集中管理台灣網購包裹，查看出貨、超商取件和付款進度。"
     />
     <meta name="theme-color" content="#f5f5ef" />
-    <link rel="icon" href="icon-192.png" type="image/png" />
-    <link rel="apple-touch-icon" href="icon-192.png" />
-    <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css" />
-    <script defer src="app.js"></script>
-    <script defer src="cloud.js"></script>
-    <script type="module" src="auth.js"></script>
-    <title>Parcel OS | 包裹總覽</title>
+    <link rel="icon" href="/icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/landing.css" />
+    <script type="module" src="/auth.js"></script>
+    <title>Parcel OS｜台灣網購包裹管理</title>
   </head>
   <body>
     <header class="topbar">
       <div class="page topbar-inner">
-        <a class="wordmark" href="./"
+        <a class="wordmark" href="/" aria-current="page"
           ><span class="logo" aria-hidden="true"></span>Parcel OS</a
         >
-        <div class="topbar-actions">
-          <a class="repository" href="https://github.com/Chuen666666/Parcel-OS"
-            >GitHub <span aria-hidden="true">↗</span></a
+        <nav class="topbar-actions" aria-label="主要導覽">
+          <a class="repository" href="#how-it-works">使用方式</a>
+          <a class="button small secondary landing-link" href="/parcels/"
+            >包裹總覽</a
           >
-          <button
-            id="google-sign-in"
-            class="button small secondary"
-            type="button"
-            hidden
-          >
-            使用 Google 登入
-          </button>
-          <button
-            id="google-sign-out"
-            class="button small secondary"
-            type="button"
-            hidden
-          >
-            登出
-          </button>
-        </div>
+        </nav>
       </div>
     </header>
-    <main class="page">
-      <section class="intro" aria-labelledby="page-title">
-        <div>
-          <h1 id="page-title">包裹總覽</h1>
-          <p id="storage-summary">
-            查看出貨、取件與付款進度。未登入時，資料儲存在此瀏覽器。
+
+    <main class="page landing">
+      <section class="landing-hero" aria-labelledby="landing-title">
+        <div class="landing-intro">
+          <h1 id="landing-title">各平台的包裹，<br />在同一個地方看。</h1>
+          <p>
+            使用 Google 登入並授權 Gmail 後，Parcel OS
+            會定期擷取購物通知。核對後即可在同一份清單查看出貨、超商取件與付款進度。
           </p>
+          <div class="actions">
+            <button
+              id="google-sign-in"
+              class="button primary"
+              type="button"
+              hidden
+            >
+              使用 Google 登入
+            </button>
+            <a class="button secondary landing-link" href="/parcels/"
+              >開啟包裹總覽 <span aria-hidden="true">→</span></a
+            >
+          </div>
           <p id="auth-status" role="status" hidden></p>
         </div>
-        <div class="actions">
-          <button id="open-import" class="button secondary" type="button">
-            貼上通知
-          </button>
-          <button id="new-parcel" class="button primary" type="button">
-            <span aria-hidden="true">＋</span> 新增包裹
-          </button>
-        </div>
-      </section>
 
-      <section class="overview" aria-label="包裹摘要">
-        <div class="metric metric-pickup">
-          <span class="metric-label"><i aria-hidden="true"></i>待取件</span>
-          <strong data-count="pickup">0</strong>
-          <span>已送達取件門市</span>
-        </div>
-        <div class="metric">
-          <span class="metric-label"
-            ><i class="transit-dot" aria-hidden="true"></i>配送中</span
-          >
-          <strong data-count="transit">0</strong>
-          <span>已出貨，等待送達</span>
-        </div>
-        <div class="metric">
-          <span class="metric-label"
-            ><i class="done-dot" aria-hidden="true"></i>已完成</span
-          >
-          <strong data-count="done">0</strong>
-          <span>已取件或已送達</span>
-        </div>
-      </section>
-
-      <div class="workspace">
-        <section class="panel list-panel" aria-labelledby="list-heading">
-          <div class="panel-header">
+        <section class="landing-sources" aria-labelledby="sources-title">
+          <h2 id="sources-title">通知怎麼匯入？</h2>
+          <dl>
             <div>
-              <h2 id="list-heading">包裹清單</h2>
-              <p id="result-count" aria-live="polite"></p>
+              <dt>Gmail 定期同步</dt>
+              <dd>另行授權唯讀存取後，符合條件的購物通知會進入待確認清單。</dd>
             </div>
-            <label class="search">
-              <span class="visually-hidden">搜尋包裹</span>
-              <input
-                id="search"
-                type="search"
-                placeholder="搜尋商家、商品或單號"
-              />
-            </label>
-          </div>
-          <div class="filters" aria-label="依包裹狀態篩選">
-            <button type="button" data-filter="all" aria-pressed="true">
-              全部
-            </button>
-            <button type="button" data-filter="pickup" aria-pressed="false">
-              待取件
-            </button>
-            <button type="button" data-filter="transit" aria-pressed="false">
-              配送中
-            </button>
-            <button type="button" data-filter="preparing" aria-pressed="false">
-              處理中
-            </button>
-            <button type="button" data-filter="done" aria-pressed="false">
-              已完成
-            </button>
-          </div>
-          <ul id="parcel-list" class="parcel-list"></ul>
-          <p id="list-empty" class="empty-state" hidden>沒有符合條件的包裹。</p>
+            <div>
+              <dt>簡訊、App、LINE</dt>
+              <dd>複製通知裡的出貨或取件資訊，貼到包裹總覽。</dd>
+            </div>
+            <div>
+              <dt>手動新增</dt>
+              <dd>手邊只有商品名稱或物流單號，也可以先記一筆。</dd>
+            </div>
+          </dl>
         </section>
-
-        <section
-          id="details"
-          class="panel details"
-          aria-labelledby="detail-heading"
-        >
-          <div class="detail-top">
-            <div class="detail-label">包裹詳情</div>
-            <h2 id="detail-heading">選取包裹</h2>
-            <p id="detail-meta"></p>
-          </div>
-          <div id="detail-content" hidden>
-            <div class="detail-status">
-              <span id="detail-status" class="status"></span>
-              <button
-                id="edit-parcel"
-                class="button small secondary"
-                type="button"
-                hidden
-              >
-                編輯
-              </button>
-            </div>
-            <dl class="facts">
-              <div>
-                <dt>物流／取件地點</dt>
-                <dd id="detail-carrier"></dd>
-              </div>
-              <div>
-                <dt>訂單或物流單號</dt>
-                <dd id="detail-reference"></dd>
-              </div>
-              <div>
-                <dt>付款方式</dt>
-                <dd id="detail-payment"></dd>
-              </div>
-            </dl>
-            <div class="timeline-wrap">
-              <h3>物流時間軸</h3>
-              <ol id="timeline" class="timeline"></ol>
-            </div>
-          </div>
-          <p id="detail-empty" class="empty-state">
-            新增包裹或調整篩選條件，就能在這裡查看詳情。
-          </p>
-        </section>
-      </div>
-
-      <section
-        id="cloud-controls"
-        class="panel cloud-panel"
-        aria-labelledby="cloud-heading"
-        hidden
-      >
-        <div>
-          <h2 id="cloud-heading">雲端與 Gmail</h2>
-          <p id="cloud-status" role="status"></p>
-        </div>
-        <div class="actions">
-          <button id="copy-local" class="button secondary" type="button" hidden>
-            複製本機包裹到雲端
-          </button>
-          <button
-            id="gmail-connect"
-            class="button secondary"
-            type="button"
-            hidden
-          >
-            授權 Gmail 唯讀
-          </button>
-          <button id="gmail-sync" class="button primary" type="button" hidden>
-            立即同步
-          </button>
-          <button
-            id="gmail-disconnect"
-            class="button secondary"
-            type="button"
-            hidden
-          >
-            撤銷 Gmail 授權
-          </button>
-        </div>
-        <div id="gmail-review-panel" hidden>
-          <h3>待確認 Gmail 通知</h3>
-          <ul id="gmail-review"></ul>
-        </div>
       </section>
 
-      <footer class="footer">
-        <span>Parcel OS</span>
-        <label
-          ><input id="show-samples" type="checkbox" checked />
-          顯示示範包裹</label
-        >
-      </footer>
-      <p id="feedback" class="visually-hidden" role="status"></p>
-      <noscript
-        ><p class="empty-state">
-          請啟用 JavaScript，以操作包裹清單。
-        </p></noscript
-      >
+      <section class="landing-guide" aria-labelledby="how-it-works">
+        <h2 id="how-it-works">使用方式</h2>
+        <div class="landing-guide-grid">
+          <article>
+            <h3>登入並授權 Gmail</h3>
+            <p>
+              用 Google 登入帳戶，在包裹總覽授權 Gmail
+              唯讀存取。擷取到的通知會在總覽列出，確認商家、單號及進度後即可建單。
+            </p>
+          </article>
+          <article>
+            <h3>補上 Gmail 沒收到的包裹</h3>
+            <p>
+              只有簡訊、App 或 LINE
+              通知時，可貼上文字或手動新增。登入後可從手機和電腦查看同一份雲端清單。
+            </p>
+          </article>
+          <article>
+            <h3>查各平台怎麼發通知</h3>
+            <p>
+              出貨和超商到店可能使用不同管道。對照表按平台整理 Email、App
+              推播、簡訊與 LINE 的使用情境。
+            </p>
+            <a
+              href="https://github.com/Chuen666666/Parcel-OS/blob/main/docs/merchant-notifications.md"
+              >查看各平台通知對照表 <span aria-hidden="true">↗</span></a
+            >
+          </article>
+        </div>
+      </section>
     </main>
 
-    <dialog id="import-dialog">
-      <form id="import-form">
-        <div class="dialog-header">
-          <h2>貼上通知</h2>
-          <button class="close" type="button" data-close aria-label="關閉">
-            ×
-          </button>
-        </div>
-        <p>貼上訂單或物流通知。系統會擷取常見欄位，讓你確認後儲存。</p>
-        <label
-          >通知文字<textarea
-            name="notice"
-            rows="8"
-            required
-            maxlength="8000"
-            placeholder="商家：範例商店&#10;商品：旅行收納袋&#10;訂單編號：DEMO-0001&#10;物流單號：DEMO-TRACK-01"
-          ></textarea>
-        </label>
-        <div class="dialog-actions">
-          <button class="button primary" type="submit">檢查擷取結果</button>
-        </div>
-      </form>
-    </dialog>
-
-    <dialog id="parcel-dialog">
-      <form id="parcel-form">
-        <div class="dialog-header">
-          <h2 id="parcel-dialog-title">新增包裹</h2>
-          <button class="close" type="button" data-close aria-label="關閉">
-            ×
-          </button>
-        </div>
-        <p id="source-note" hidden>請核對擷取結果，並依原通知選擇包裹狀態。</p>
-        <div class="form-grid">
-          <label>商品名稱<input name="name" required maxlength="100" /></label>
-          <label
-            >商家或平台<input name="merchant" required maxlength="60"
-          /></label>
-          <label>訂單編號<input name="orderNumber" maxlength="70" /></label>
-          <label>物流單號<input name="trackingNumber" maxlength="70" /></label>
-          <label>物流或取件地點<input name="carrier" maxlength="80" /></label>
-          <label
-            >付款方式
-            <select name="payment">
-              <option>未確認</option>
-              <option>已付款</option>
-              <option>貨到付款</option>
-            </select>
-          </label>
-          <label
-            >包裹狀態
-            <select name="state">
-              <option value="preparing">處理中</option>
-              <option value="transit">配送中</option>
-              <option value="pickup">待取件</option>
-              <option value="done">已完成</option>
-            </select>
-          </label>
-        </div>
-        <p id="form-error" class="form-error" role="alert" hidden></p>
-        <div class="dialog-actions">
-          <button id="remove-parcel" class="button danger" type="button" hidden>
-            移除包裹
-          </button>
-          <button class="button primary" type="submit">儲存包裹</button>
-        </div>
-      </form>
-    </dialog>
-    <dialog id="remove-dialog">
-      <form id="remove-form">
-        <div class="dialog-header">
-          <h2>移除包裹</h2>
-          <button class="close" type="button" data-close aria-label="關閉">
-            ×
-          </button>
-        </div>
-        <p id="remove-description"></p>
-        <div class="dialog-actions">
-          <button class="button secondary" type="button" data-close>
-            取消
-          </button>
-          <button class="button danger" type="submit">確認移除</button>
-        </div>
-      </form>
-    </dialog>
-    <template id="parcel-row">
-      <li>
-        <button class="parcel-row" type="button" aria-pressed="false">
-          <span class="merchant-mark" aria-hidden="true"></span>
-          <span class="row-copy"><strong></strong><span></span></span>
-          <span class="status"></span>
-        </button>
-      </li>
-    </template>
-    <template id="timeline-event">
-      <li><strong></strong><span></span><time></time></li>
-    </template>
+    <footer class="page footer landing-footer">
+      <span>Parcel OS</span>
+      <a class="repository" href="https://github.com/Chuen666666/Parcel-OS"
+        >GitHub <span aria-hidden="true">↗</span></a
+      >
+    </footer>
   </body>
 </html>

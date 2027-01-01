@@ -1,0 +1,136 @@
+.landing {
+  width: min(1080px, calc(100% - 64px));
+}
+
+.landing-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: clamp(2.5rem, 7vw, 6rem);
+  align-items: center;
+  padding-block: clamp(3.5rem, 8vw, 6.25rem);
+}
+
+.landing h1 {
+  color: var(--green);
+  font-size: clamp(2.65rem, 5.4vw, 4.8rem);
+  letter-spacing: -0.055em;
+  line-height: 1.16;
+}
+
+.landing-intro p {
+  max-width: 29rem;
+  margin-block: 1.25rem 1.65rem;
+  color: var(--muted);
+  font-size: 1.08rem;
+  line-height: 1.85;
+}
+
+.landing-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+}
+
+.landing-sources {
+  padding: clamp(1.4rem, 4vw, 2.25rem);
+  border-radius: 1.3rem;
+  background: var(--green);
+  color: var(--white);
+}
+
+.landing-sources h2 {
+  margin-bottom: 0.75rem;
+  color: var(--lift);
+  font-size: 1.25rem;
+}
+
+.landing-sources dl > div {
+  padding-block: 0.85rem;
+  border-bottom: 1px solid #ffffff32;
+}
+
+.landing-sources dl > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.landing-sources dt {
+  font-weight: 750;
+}
+
+.landing-sources dd {
+  margin-top: 0.3rem;
+  color: #e3eee3;
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+.landing-guide {
+  padding-block: 1.8rem 3rem;
+  border-top: 1px solid var(--line);
+}
+
+.landing-guide h2 {
+  margin-bottom: 1rem;
+  font-size: 1.32rem;
+}
+
+.landing-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.landing-guide article {
+  padding: 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  background: var(--white);
+}
+
+.landing-guide h3 {
+  font-size: 1rem;
+}
+
+.landing-guide p {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.94rem;
+  line-height: 1.75;
+}
+
+.landing-guide a {
+  display: inline-block;
+  margin-top: 0.8rem;
+  color: var(--green);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.landing-footer {
+  width: min(1080px, calc(100% - 64px));
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 860px) {
+  .landing,
+  .landing-footer {
+    width: calc(100% - 32px);
+  }
+
+  .landing-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .landing-guide-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 380px) {
+  .landing h1 {
+    font-size: 2.25rem;
+  }
+}

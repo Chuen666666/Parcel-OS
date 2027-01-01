@@ -4,7 +4,7 @@
   "short_name": "Parcel OS",
   "description": "查看網購包裹和取件進度。",
   "lang": "zh-Hant-TW",
-  "start_url": "/",
+  "start_url": "/parcels/",
   "scope": "/",
   "display": "standalone",
   "theme_color": "#f5f5ef",

@@ -18,10 +18,16 @@ async function initializeAuthentication() {
   auth.languageCode = "zh-TW";
   const provider = new authSdk.GoogleAuthProvider();
   authSdk.onAuthStateChanged(auth, (user) => {
+    if (user && !signOutButton) {
+      location.replace("/parcels/");
+      return;
+    }
     signInButton.hidden = Boolean(user);
-    signOutButton.hidden = !user;
-    showStatus(user ? "Google 已登入。" : "");
-    window.dispatchEvent(new CustomEvent("parcel-auth", { detail: user }));
+    showStatus("");
+    if (signOutButton) {
+      signOutButton.hidden = !user;
+      window.dispatchEvent(new CustomEvent("parcel-auth", { detail: user }));
+    }
   });
 
   signInButton.addEventListener("click", async () => {
@@ -42,7 +48,7 @@ async function initializeAuthentication() {
       signInButton.disabled = false;
     }
   });
-  signOutButton.addEventListener("click", async () => {
+  signOutButton?.addEventListener("click", async () => {
     try {
       await authSdk.signOut(auth);
     } catch {
@@ -51,7 +57,9 @@ async function initializeAuthentication() {
   });
 }
 
-if (firebaseConfig) {
+const showIntroduction =
+  new URLSearchParams(location.search).get("view") === "about";
+if (firebaseConfig && (signOutButton || !showIntroduction)) {
   initializeAuthentication().catch(() =>
     showStatus("Google 登入暫時無法載入。"),
   );
