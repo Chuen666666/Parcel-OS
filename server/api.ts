@@ -5,7 +5,13 @@ import {
   gmailStatus,
   syncGmail,
 } from "./gmail.ts";
-import { deleteParcel, listParcels, readText, saveParcel } from "./parcels.ts";
+import {
+  deleteParcel,
+  listParcels,
+  matchParcels,
+  readText,
+  saveParcel,
+} from "./parcels.ts";
 import {
   ApiError,
   appOrigin,
@@ -37,6 +43,8 @@ export async function handleApi(
     const owner = await requireOwner(request, env);
     if (path === "/api/parcels" && method === "GET")
       return json(await listParcels(env, owner));
+    if (path === "/api/parcels/match" && method === "POST")
+      return json(await matchParcels(env, owner, await readJson(request)));
     if (path === "/api/parcels" && method === "PUT") {
       await saveParcel(env, owner, await readJson(request));
       return json({ ok: true });

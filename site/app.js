@@ -101,6 +101,7 @@ const importDialog = byId("import-dialog");
 const importForm = byId("import-form");
 const removeDialog = byId("remove-dialog");
 const formError = byId("form-error");
+const noticeTools = import("./notices.js");
 const formFields = [
   "name",
   "merchant",
@@ -115,7 +116,8 @@ let personalParcels = [];
 let localParcels = [];
 let editorId;
 let editingRevision;
-let reviewMessageId;
+let editingParcel;
+let noticeReview;
 let activeFilter = "all";
 let selectedId;
 let editingId;
@@ -155,9 +157,10 @@ function renderDetails(parcel) {
     const entry = eventTemplate.content.cloneNode(true);
     entry.querySelector("strong").textContent = label;
     entry.querySelector("span").textContent = evidence;
-    const time = entry.querySelector("time");
+    const time = document.createElement("time");
     time.dateTime = date;
     time.textContent = dateFormat.format(new Date(date));
+    entry.querySelector("li").append(time);
     timeline.append(entry);
   }
 }
@@ -231,21 +234,113 @@ function chooseFilter(filter) {
   }
 }
 
-function openEditor(values = {}, importSource = "手動新增", gmailMessage) {
+function openEditor(values, review) {
   parcelForm.reset();
+  noticeReview = review;
   editingId = values.id;
+  editingParcel = editingId ? values : undefined;
   editingRevision = values.updatedAt;
   editorId = editingId || crypto.randomUUID();
-  reviewMessageId = gmailMessage;
-  source = values.source || importSource;
-  byId("source-note").hidden = importSource === "手動新增";
-  byId("remove-parcel").hidden = !editingId;
-  byId("parcel-dialog-title").textContent = editingId ? "編輯包裹" : "新增包裹";
+  source = values.source || review?.source || "手動新增";
+  byId("notice-preview").hidden = !review;
+  byId("parcel-fields").open = !review || !values.name || !values.merchant;
+  byId("parcel-fields-label").hidden = !review;
+  byId("back-to-notice").hidden = review?.source !== "文字匯入";
+  byId("remove-parcel").hidden = !editingId || Boolean(review);
+  byId("parcel-dialog-title").textContent = review ? "核對通知" : "編輯包裹";
+  byId("save-parcel").textContent = "儲存包裹";
+  byId("save-parcel").disabled = false;
   formError.hidden = true;
   for (const name of formFields) {
     if (values[name]) parcelForm.elements.namedItem(name).value = values[name];
   }
-  parcelDialog.showModal();
+  if (!parcelDialog.open) parcelDialog.showModal();
+}
+
+function readParcelFields() {
+  const data = new FormData(parcelForm);
+  return Object.fromEntries(
+    formFields.map((name) => [name, data.get(name).trim()]),
+  );
+}
+
+function showNoticeSummary() {
+  const values = readParcelFields();
+  const summary = byId("notice-summary");
+  summary.replaceChildren();
+  for (const [label, value] of [
+    ["商家與商品", [values.merchant, values.name].filter(Boolean).join(" · ")],
+    ["訂單編號", values.orderNumber],
+    ["物流單號", values.trackingNumber],
+    ["包裹進度", statuses[values.state]],
+    ["物流或取件地點", values.carrier],
+    ["付款方式", values.payment],
+  ]) {
+    if (!value) continue;
+    const pair = document.createElement("div");
+    const term = document.createElement("dt");
+    const description = document.createElement("dd");
+    term.textContent = label;
+    description.textContent = value;
+    pair.append(term, description);
+    summary.append(pair);
+  }
+}
+
+async function findNoticeMatches(values) {
+  if (cloudActive) {
+    const { merchant, orderNumber, trackingNumber, carrier } = values;
+    return cloudRequest("/api/parcels/match", "POST", {
+      merchant,
+      orderNumber,
+      trackingNumber,
+      carrier,
+    });
+  }
+  const { matchNotice } = await noticeTools;
+  return matchNotice(personalParcels, values);
+}
+
+async function showNoticeReview(review, target) {
+  const { noticeValues } = await noticeTools;
+  openEditor(noticeValues(review.values, target), review);
+  const needsChoice = review.matches.length > 1;
+  byId("notice-target-label").hidden = !needsChoice;
+  if (needsChoice) {
+    const picker = byId("notice-target");
+    picker.replaceChildren(new Option("請選擇包裹", ""));
+    for (const item of review.matches) {
+      const description = [
+        item.name,
+        item.trackingNumber,
+        statuses[item.state],
+      ].filter(Boolean);
+      picker.add(new Option(description.join(" · "), item.id));
+    }
+    picker.value = target?.id || "";
+  }
+  byId("notice-action").textContent = target
+    ? "將更新現有包裹。"
+    : needsChoice
+      ? "這則通知可能對應多件包裹，請先選擇。"
+      : review.values.orderNumber || review.values.trackingNumber
+        ? "核對後將加入包裹清單。"
+        : "這則通知沒有可比對的編號。核對後會新增包裹。";
+  const save = byId("save-parcel");
+  save.textContent = target ? "儲存更新" : "加入清單";
+  save.disabled = needsChoice && !target;
+  showNoticeSummary();
+}
+
+async function reviewNotice(values, source, messageId) {
+  const session = cloudSession;
+  const matches = await findNoticeMatches(values);
+  if (session !== cloudSession) return false;
+  await showNoticeReview(
+    { values, source, messageId, matches },
+    matches.length === 1 ? matches[0] : undefined,
+  );
+  return true;
 }
 
 function saveParcels(next) {
@@ -258,35 +353,6 @@ function saveParcels(next) {
   }
   localParcels = personalParcels = next;
   return true;
-}
-
-function parseNotice(text) {
-  const labels = {
-    商家: "merchant",
-    平台: "merchant",
-    店家: "merchant",
-    商品: "name",
-    商品名稱: "name",
-    訂單編號: "orderNumber",
-    訂單號碼: "orderNumber",
-    物流單號: "trackingNumber",
-    託運單號: "trackingNumber",
-    追蹤號碼: "trackingNumber",
-    物流: "carrier",
-    承運商: "carrier",
-    取件門市: "carrier",
-  };
-  const result = {};
-  for (const line of text.split(/\r?\n/)) {
-    const match = line.match(/^\s*([^:：]{1,12})\s*[:：]\s*(\S.*?)\s*$/);
-    if (!match || !Object.hasOwn(labels, match[1].trim())) continue;
-    const field = labels[match[1].trim()];
-    result[field] ??= match[2].slice(
-      0,
-      parcelForm.elements.namedItem(field).maxLength,
-    );
-  }
-  return result;
 }
 
 for (const button of filters) {
@@ -308,40 +374,108 @@ for (const button of document.querySelectorAll("[data-close]")) {
   button.addEventListener("click", () => button.closest("dialog").close());
 }
 
-byId("new-parcel").addEventListener("click", () => openEditor());
 byId("edit-parcel").addEventListener("click", () => {
   const parcel = personalParcels.find((entry) => entry.id === selectedId);
   if (parcel) openEditor(parcel);
 });
 byId("open-import").addEventListener("click", () => {
   importForm.reset();
+  byId("import-error").hidden = true;
   importDialog.showModal();
 });
-importForm.addEventListener("submit", (event) => {
+byId("back-to-notice").addEventListener("click", () => {
+  parcelDialog.close();
+  importDialog.showModal();
+});
+byId("notice-target").addEventListener("change", (event) => {
+  const target = noticeReview.matches.find(
+    ({ id }) => id === event.target.value,
+  );
+  void showNoticeReview(noticeReview, target);
+});
+parcelForm.addEventListener("input", () => {
+  if (noticeReview) showNoticeSummary();
+});
+importForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const values = parseNotice(importForm.elements.namedItem("notice").value);
-  importForm.reset();
-  importDialog.close();
-  openEditor(values, "文字匯入");
+  const text = importForm.elements.namedItem("notice").value.trim();
+  const error = byId("import-error");
+  if (!text) {
+    error.textContent = "請貼上通知文字。";
+    error.hidden = false;
+    return;
+  }
+  const button =
+    event.submitter || importForm.querySelector('button[type="submit"]');
+  button.disabled = true;
+  error.hidden = true;
+  try {
+    const { parseNotice } = await noticeTools;
+    if (await reviewNotice(parseNotice(text), "文字匯入")) importDialog.close();
+  } catch (failure) {
+    error.textContent = failure.message;
+    error.hidden = false;
+  } finally {
+    button.disabled = false;
+  }
 });
 
 parcelForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const formData = new FormData(parcelForm);
-  const values = Object.fromEntries(
-    formFields.map((name) => [name, formData.get(name).trim()]),
-  );
+  let values = readParcelFields();
   if (!values.name || !values.merchant) {
+    byId("parcel-fields").open = true;
     formError.textContent = "請輸入商品名稱和商家。";
     formError.hidden = false;
     return;
   }
-  const oldParcel = personalParcels.find((parcel) => parcel.id === editingId);
+  if (!parcelForm.checkValidity()) {
+    byId("parcel-fields").open = true;
+    parcelForm.reportValidity();
+    return;
+  }
+  const review = noticeReview;
+  const button = byId("save-parcel");
+  button.disabled = true;
+  try {
+    if (review) {
+      const session = cloudSession;
+      const matches = await findNoticeMatches(values);
+      if (session !== cloudSession || !parcelDialog.open) return;
+      const target = matches.find(({ id }) => id === editingId);
+      const sameMatch = editingId
+        ? target && target.updatedAt === editingRevision
+        : matches.length === 0;
+      if (!sameMatch) {
+        await showNoticeReview(
+          { ...review, values, matches },
+          target || (matches.length === 1 ? matches[0] : undefined),
+        );
+        return;
+      }
+      const { noticeValues } = await noticeTools;
+      const proposal = noticeValues(values, target);
+      values = Object.fromEntries(
+        formFields.map((name) => [name, proposal[name]]),
+      );
+    }
+    await saveEditor(values, review);
+  } catch (error) {
+    formError.textContent = error.message;
+    formError.hidden = false;
+  } finally {
+    button.disabled = Boolean(noticeReview?.matches.length > 1 && !editingId);
+  }
+});
+
+async function saveEditor(values, review) {
+  const oldParcel =
+    personalParcels.find((parcel) => parcel.id === editingId) || editingParcel;
   const events = oldParcel ? oldParcel.events.slice() : [];
   if (!oldParcel || oldParcel.state !== values.state) {
     events.unshift([
       statuses[values.state],
-      oldParcel ? "手動更新" : source,
+      review?.source || (oldParcel ? "手動更新" : source),
       new Date().toISOString(),
     ]);
   }
@@ -355,24 +489,16 @@ parcelForm.addEventListener("submit", async (event) => {
     ? personalParcels.map((entry) => (entry.id === parcel.id ? parcel : entry))
     : [parcel, ...personalParcels];
   if (cloudActive) {
-    const button = parcelForm.querySelector('button[type="submit"]');
-    button.disabled = true;
-    try {
-      if (
-        !(await writeCloudParcel("PUT", {
-          ...parcel,
-          updatedAt: editingRevision,
-          reviewMessageId,
-        }))
-      )
-        return;
-    } catch (error) {
-      formError.textContent = error.message;
-      formError.hidden = false;
+    if (
+      !(await writeCloudParcel("PUT", {
+        ...parcel,
+        source: review?.source || source,
+        updatedAt: editingRevision,
+        reviewMessageId: review?.messageId,
+        noticeImport: Boolean(review),
+      }))
+    )
       return;
-    } finally {
-      button.disabled = false;
-    }
   } else if (!saveParcels(next)) return;
 
   selectedId = parcel.id;
@@ -380,8 +506,8 @@ parcelForm.addEventListener("submit", async (event) => {
   chooseFilter("all");
   parcelDialog.close();
   render();
-  byId("feedback").textContent = "已儲存包裹。";
-});
+  byId("feedback").textContent = oldParcel ? "已更新包裹。" : "已加入包裹。";
+}
 
 byId("remove-parcel").addEventListener("click", () => {
   const parcel = personalParcels.find((entry) => entry.id === editingId);

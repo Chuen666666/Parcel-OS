@@ -1,9 +1,50 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { classifyNotice } from "../server/gmail.ts";
 import { handleApi } from "../server/api.ts";
+import { matchNotice, noticeValues, parseNotice } from "../site/notices.js";
+
+async function migrate(db) {
+  await db.exec(
+    "create role anon; create role authenticated; create role service_role bypassrls;",
+  );
+  const directory = new URL("../supabase/migrations/", import.meta.url);
+  for (const file of (await readdir(directory))
+    .filter((name) => name.endsWith(".sql"))
+    .sort())
+    await db.exec(await readFile(new URL(file, directory), "utf8"));
+}
+
+test("pasted order and shipping messages resolve to the same package", () => {
+  const order = parseNotice(
+    "momo 訂購成功！訂單編號：ＴＥＳＴ-１２３\n商品名稱：旅行收納袋\n已付款",
+  );
+  const shipment = parseNotice(
+    "momo 訂單編號 TEST-123 已出貨，物流單號：BOX-987。",
+  );
+  assert.equal(order.state, "preparing");
+  assert.equal(order.orderNumber, "TEST-123");
+  assert.equal(shipment.state, "transit");
+  assert.equal(shipment.trackingNumber, "BOX-987");
+  const packageRecord = { ...noticeValues(order), id: "sample" };
+  assert.deepEqual(matchNotice([packageRecord], shipment), [packageRecord]);
+  const updated = noticeValues(shipment, packageRecord);
+  assert.equal(updated.name, "旅行收納袋");
+  assert.equal(updated.payment, "已付款");
+  assert.equal(noticeValues(order, updated).state, "transit");
+  assert.deepEqual(
+    matchNotice([updated], { ...shipment, trackingNumber: "BOX-654" }),
+    [],
+  );
+  assert.equal(parseNotice("博客來新品到貨，限時優惠").state, undefined);
+  assert.equal(
+    parseNotice("momo 訂單編號 TEST-123 尚未出貨").state,
+    "preparing",
+  );
+  assert.equal(parseNotice("蝦皮購物包裹已送達取件門市").state, "pickup");
+});
 
 test("Gmail identifies structured transactions and excludes restock mail", () => {
   const example =
@@ -53,18 +94,7 @@ test("unconfigured setup remains local and private API routes require Firebase i
 test("migration isolates accounts, preserves split shipments, and rejects stale writes and duplicate Gmail reviews", async () => {
   const db = new PGlite();
   try {
-    await db.exec(
-      "create role anon; create role authenticated; create role service_role bypassrls;",
-    );
-    await db.exec(
-      await readFile(
-        new URL(
-          "../supabase/migrations/20270101152512_parcel_cloud.sql",
-          import.meta.url,
-        ),
-        "utf8",
-      ),
-    );
+    await migrate(db);
     const first = "00000000-0000-4000-8000-000000000001";
     const second = "00000000-0000-4000-8000-000000000002";
     const save = (owner, id, revision = null, message = null) =>
@@ -142,6 +172,97 @@ test("migration isolates accounts, preserves split shipments, and rejects stale 
       "select * from public.parcel_take_gmail_lease('owner-a')";
     assert.equal((await db.query(connection)).rows.length, 1);
     assert.equal((await db.query(connection)).rows.length, 0);
+  } finally {
+    await db.close();
+  }
+});
+
+test("cloud notice commits preserve shipments, progress, and owner scope", async () => {
+  const db = new PGlite();
+  try {
+    await migrate(db);
+    const first = "00000000-0000-4000-8000-000000000001";
+    const split = "00000000-0000-4000-8000-000000000002";
+    const duplicate = "00000000-0000-4000-8000-000000000003";
+    const save = (
+      owner,
+      id,
+      state,
+      tracking = "",
+      revision = null,
+      payment = "unknown",
+    ) =>
+      db.query(
+        "select public.parcel_import_notice($1,$2,'測試商品','momo','TEST-123',$3,'黑貓',$4,'paste',$5,$6,null)",
+        [owner, id, tracking, state, payment, revision],
+      );
+    const match = (owner, order, tracking, carrier = "黑貓") =>
+      db.query(
+        "select id, state, updated_at::text as revision from public.parcel_notice_matches($1,'momo',$2,$3,$4) order by id",
+        [owner, order, tracking, carrier],
+      );
+    await save("owner-a", first, "preparing", "", null, "paid");
+    const [original] = (await match("owner-a", "TEST-123", "BOX-987")).rows;
+    assert.equal(original.id, first);
+    assert.equal(
+      (await match("owner-b", "TEST-123", "BOX-987")).rows.length,
+      0,
+    );
+    await assert.rejects(
+      save("owner-a", duplicate, "transit", "BOX-987"),
+      (error) => error.code === "PT409",
+    );
+    await save("owner-a", original.id, "transit", "BOX-987", original.revision);
+    const [updated] = (await match("owner-a", "TEST-123", "BOX-987")).rows;
+    assert.equal(updated.id, first);
+    assert.equal(updated.state, "transit");
+    await assert.rejects(
+      save("owner-a", first, "pickup", "BOX-987", original.revision),
+      (error) => error.code === "PT409",
+    );
+    await save("owner-a", first, "preparing", "BOX-987", updated.revision);
+    assert.equal(
+      (await match("owner-a", "", "BOX-987")).rows[0].state,
+      "transit",
+    );
+    assert.equal(
+      (await match("owner-a", "", "BOX-987", "其他承運商")).rows.length,
+      0,
+    );
+    assert.deepEqual(
+      (
+        await db.query(
+          "select state, evidence from public.parcel_events order by id",
+        )
+      ).rows,
+      [
+        { state: "preparing", evidence: "paste" },
+        { state: "transit", evidence: "paste" },
+      ],
+    );
+    assert.equal(
+      (await db.query("select state from public.parcel_payments")).rows[0]
+        .state,
+      "paid",
+    );
+    await save("owner-a", split, "transit", "BOX-654");
+    assert.deepEqual(
+      (await match("owner-a", "TEST-123", "")).rows.map(({ id }) => id),
+      [first, split],
+    );
+    assert.deepEqual(
+      (await match("owner-a", "TEST-123", "BOX-654")).rows.map(({ id }) => id),
+      [split],
+    );
+    assert.equal(
+      (await db.query("select id from public.parcel_orders")).rows.length,
+      1,
+    );
+    await db.exec("set role authenticated");
+    await assert.rejects(
+      match("owner-a", "TEST-123", ""),
+      (error) => error.code === "42501",
+    );
   } finally {
     await db.close();
   }

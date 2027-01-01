@@ -7,6 +7,7 @@ const mediaTypes: Record<string, string> = {
   "styles.css": "text/css; charset=utf-8",
   "landing.css": "text/css; charset=utf-8",
   "app.js": "text/javascript; charset=utf-8",
+  "notices.js": "text/javascript; charset=utf-8",
   "cloud.js": "text/javascript; charset=utf-8",
   "auth.js": "text/javascript; charset=utf-8",
   "firebase-config.js": "text/javascript; charset=utf-8",

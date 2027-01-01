@@ -51,7 +51,7 @@
           <div>
             <h2 id="cloud-heading">Gmail 購物通知</h2>
             <p>
-              授權唯讀存取後，系統會定期擷取符合條件的通知，供你核對與建單。
+              授權唯讀存取後，系統會定期擷取通知，供你核對並新增或更新包裹。
             </p>
             <p id="cloud-status" role="status">
               先使用 Google 登入，再授權 Gmail。
@@ -146,13 +146,6 @@
               貼上通知
             </button>
             <button
-              id="new-parcel"
-              class="button small secondary"
-              type="button"
-            >
-              <span aria-hidden="true">＋</span> 手動新增
-            </button>
-            <button
               id="copy-local"
               class="button small secondary"
               type="button"
@@ -161,7 +154,7 @@
               複製本機包裹到雲端
             </button>
           </div>
-          <div class="filters" aria-label="依包裹狀態篩選">
+          <div class="filters" role="group" aria-label="依包裹狀態篩選">
             <button type="button" data-filter="all" aria-pressed="true">
               全部
             </button>
@@ -224,7 +217,7 @@
             </div>
           </div>
           <p id="detail-empty" class="empty-state">
-            新增包裹或調整篩選條件，就能在這裡查看詳情。
+            匯入通知或調整篩選條件，就能在這裡查看包裹詳情。
           </p>
         </section>
       </div>
@@ -251,63 +244,90 @@
             ×
           </button>
         </div>
-        <p>貼上訂單或物流通知。系統會擷取常見欄位，讓你確認後儲存。</p>
+        <p id="import-hint">直接貼上訂單、簡訊或物流通知，下一步再核對資料。</p>
         <label
           >通知文字<textarea
             name="notice"
             rows="8"
             required
             maxlength="8000"
-            placeholder="商家：範例商店&#10;商品：旅行收納袋&#10;訂單編號：DEMO-0001&#10;物流單號：DEMO-TRACK-01"
+            aria-describedby="import-hint"
+            autofocus
+            placeholder="例如：momo 訂單編號 DEMO-0001 已出貨，物流單號 DEMO-TRACK-01。"
           ></textarea>
         </label>
+        <p id="import-error" class="form-error" role="alert" hidden></p>
         <div class="dialog-actions">
-          <button class="button primary" type="submit">檢查擷取結果</button>
+          <button class="button primary" type="submit">核對內容</button>
         </div>
       </form>
     </dialog>
 
     <dialog id="parcel-dialog">
-      <form id="parcel-form">
+      <form id="parcel-form" novalidate>
         <div class="dialog-header">
           <h2 id="parcel-dialog-title">新增包裹</h2>
           <button class="close" type="button" data-close aria-label="關閉">
             ×
           </button>
         </div>
-        <p id="source-note" hidden>請核對擷取結果，並依原通知選擇包裹狀態。</p>
-        <div class="form-grid">
-          <label>商品名稱<input name="name" required maxlength="100" /></label>
-          <label
-            >商家或平台<input name="merchant" required maxlength="60"
-          /></label>
-          <label>訂單編號<input name="orderNumber" maxlength="70" /></label>
-          <label>物流單號<input name="trackingNumber" maxlength="70" /></label>
-          <label>物流或取件地點<input name="carrier" maxlength="80" /></label>
-          <label
-            >付款方式
-            <select name="payment">
-              <option>未確認</option>
-              <option>已付款</option>
-              <option>貨到付款</option>
-            </select>
-          </label>
-          <label
-            >包裹狀態
-            <select name="state">
-              <option value="preparing">處理中</option>
-              <option value="transit">配送中</option>
-              <option value="pickup">待取件</option>
-              <option value="done">已完成</option>
-            </select>
+        <div id="notice-preview" hidden>
+          <p id="notice-action" role="status"></p>
+          <dl id="notice-summary" class="notice-summary"></dl>
+          <label id="notice-target-label" hidden>
+            選擇要更新的包裹
+            <select id="notice-target"></select>
           </label>
         </div>
+        <details id="parcel-fields" open>
+          <summary id="parcel-fields-label">編輯資料</summary>
+          <div class="form-grid">
+            <label
+              >商品名稱<input name="name" required maxlength="100"
+            /></label>
+            <label
+              >商家或平台<input name="merchant" required maxlength="60"
+            /></label>
+            <label>訂單編號<input name="orderNumber" maxlength="70" /></label>
+            <label
+              >物流單號<input name="trackingNumber" maxlength="70"
+            /></label>
+            <label>物流或取件地點<input name="carrier" maxlength="80" /></label>
+            <label
+              >付款方式
+              <select name="payment">
+                <option>未確認</option>
+                <option>已付款</option>
+                <option>貨到付款</option>
+              </select>
+            </label>
+            <label
+              >包裹狀態
+              <select name="state">
+                <option value="preparing">處理中</option>
+                <option value="transit">配送中</option>
+                <option value="pickup">待取件</option>
+                <option value="done">已完成</option>
+              </select>
+            </label>
+          </div>
+        </details>
         <p id="form-error" class="form-error" role="alert" hidden></p>
         <div class="dialog-actions">
           <button id="remove-parcel" class="button danger" type="button" hidden>
             移除包裹
           </button>
-          <button class="button primary" type="submit">儲存包裹</button>
+          <button
+            id="back-to-notice"
+            class="button secondary"
+            type="button"
+            hidden
+          >
+            回到通知
+          </button>
+          <button id="save-parcel" class="button primary" type="submit">
+            儲存包裹
+          </button>
         </div>
       </form>
     </dialog>
@@ -338,7 +358,7 @@
       </li>
     </template>
     <template id="timeline-event">
-      <li><strong></strong><span></span><time></time></li>
+      <li><strong></strong><span></span></li>
     </template>
   </body>
 </html>

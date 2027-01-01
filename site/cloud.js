@@ -83,17 +83,20 @@ function showGmailReview(result) {
     ]
       .filter(Boolean)
       .join(" · ");
-    const review = reviewButton("核對與建單", () =>
-      openEditor(
-        {
-          name: item.name,
-          merchant: item.merchant,
-          orderNumber: item.order_number,
-          trackingNumber: item.tracking_number,
-          carrier: item.carrier,
-        },
-        "Gmail 通知",
-        item.message_id,
+    const review = reviewButton("核對通知", (button) =>
+      runCloudAction(button, () =>
+        reviewNotice(
+          {
+            name: item.name,
+            merchant: item.merchant,
+            orderNumber: item.order_number,
+            trackingNumber: item.tracking_number,
+            carrier: item.carrier,
+            state: item.suggested_state,
+          },
+          "Gmail 通知",
+          item.message_id,
+        ),
       ),
     );
     const discard = reviewButton("略過", (button) =>

@@ -32,17 +32,26 @@ type PackageRow = {
 
 export async function listParcels(env: Environment, owner: string) {
   const rows = await database<PackageRow[]>(env, "parcel_packages", {
-    query: {
-      owner_id: eq(owner),
-      select:
-        "id,name,carrier,tracking_number,state,source,updated_at,parcel_orders(merchant,order_number),parcel_payments(method,state),parcel_events(id,state,evidence,happened_at)",
-      order: "updated_at.desc,id.desc",
-      "parcel_events.order": "id.desc",
-      "parcel_events.limit": "30",
-      limit: "300",
-    },
+    query: parcelQuery(owner),
   });
-  return rows.map((row) => ({
+  return rows.map(toParcel);
+}
+
+function parcelQuery(owner: string, filters: Record<string, string> = {}) {
+  return {
+    owner_id: eq(owner),
+    select:
+      "id,name,carrier,tracking_number,state,source,updated_at,parcel_orders(merchant,order_number),parcel_payments(method,state),parcel_events(id,state,evidence,happened_at)",
+    order: "updated_at.desc,id.desc",
+    "parcel_events.order": "id.desc",
+    "parcel_events.limit": "30",
+    limit: "300",
+    ...filters,
+  };
+}
+
+function toParcel(row: PackageRow) {
+  return {
     id: row.id,
     name: row.name,
     merchant: row.parcel_orders.merchant,
@@ -63,7 +72,7 @@ export async function listParcels(env: Environment, owner: string) {
       event.evidence === "manual" ? "手動記錄" : sources[event.evidence],
       event.happened_at,
     ]),
-  }));
+  };
 }
 
 export function readText(
@@ -123,7 +132,9 @@ export async function saveParcel(
   const messageId = readText(data, "reviewMessageId", 80);
   if (messageId && !/^[a-z0-9_-]+$/i.test(messageId))
     throw new ApiError(400, "通知識別碼格式錯誤。");
-  await database(env, "rpc/parcel_save_package", {
+  const operation =
+    data.noticeImport === true ? "parcel_import_notice" : "parcel_save_package";
+  await database(env, "rpc/" + operation, {
     method: "POST",
     body: {
       p_owner: owner,
@@ -145,6 +156,36 @@ export async function saveParcel(
       p_review_message_id: messageId || null,
     },
   });
+}
+
+export async function matchParcels(
+  env: Environment,
+  owner: string,
+  data: Record<string, unknown>,
+) {
+  const matches = await database<{ id: string }[]>(
+    env,
+    "rpc/parcel_notice_matches",
+    {
+      method: "POST",
+      query: { select: "id", limit: "100" },
+      body: {
+        p_owner: owner,
+        p_merchant: readText(data, "merchant", 60),
+        p_order_number: readText(data, "orderNumber", 70),
+        p_tracking_number: readText(data, "trackingNumber", 70),
+        p_carrier: readText(data, "carrier", 80),
+      },
+    },
+  );
+  if (!matches.length) return [];
+
+  const rows = await database<PackageRow[]>(env, "parcel_packages", {
+    query: parcelQuery(owner, {
+      id: "in.(" + matches.map(({ id }) => id).join(",") + ")",
+    }),
+  });
+  return rows.map(toParcel);
 }
 
 export async function deleteParcel(
