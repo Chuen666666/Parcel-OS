@@ -614,6 +614,9 @@ dialog textarea {
 dialog textarea {
   resize: vertical;
 }
+.screenshot-actions {
+  margin-top: 12px;
+}
 .dialog-actions {
   display: flex;
   flex-wrap: wrap;

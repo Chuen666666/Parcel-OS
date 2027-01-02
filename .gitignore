@@ -8,6 +8,7 @@ node_modules/
 *.tsbuildinfo
 /next-env.d.ts
 /.cloudflare/
+/site/ocr-assets/
 
 # Local environment, credentials, and samples
 .env

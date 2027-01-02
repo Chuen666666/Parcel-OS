@@ -133,6 +133,7 @@ async function runCloudAction(button, action) {
 }
 
 window.addEventListener("parcel-auth", async ({ detail: user }) => {
+  if (!user && !cloudUser) return;
   const generation = ++cloudSession;
   cloudUser = user;
   cloudActive = false;

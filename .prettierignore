@@ -1,2 +1,3 @@
 # Keep the generated lockfile in pnpm's native format.
 /pnpm-lock.yaml
+/site/ocr-assets/

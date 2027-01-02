@@ -89,6 +89,13 @@ export function parseNotice(raw) {
   };
 }
 
+export function normalizeScreenshotText(text) {
+  return text
+    .replace(/(\p{Script=Han})[ \t]+(?=\p{Script=Han})/gu, "$1")
+    .replace(/([a-z\d])[ \t]*([-_])[ \t]*(?=[a-z\d])/gi, "$1$2")
+    .trim();
+}
+
 export function matchNotice(parcels, notice) {
   const merchant = key(notice.merchant);
   const order = key(notice.orderNumber);

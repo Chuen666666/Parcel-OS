@@ -4,7 +4,12 @@ import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { classifyNotice } from "../server/gmail.ts";
 import { handleApi } from "../server/api.ts";
-import { matchNotice, noticeValues, parseNotice } from "../site/notices.js";
+import {
+  matchNotice,
+  normalizeScreenshotText,
+  noticeValues,
+  parseNotice,
+} from "../site/notices.js";
 
 async function migrate(db) {
   await db.exec(
@@ -44,6 +49,16 @@ test("pasted order and shipping messages resolve to the same package", () => {
     "preparing",
   );
   assert.equal(parseNotice("蝦皮購物包裹已送達取件門市").state, "pickup");
+});
+
+test("screenshot text keeps order and tracking identifiers usable for matching", () => {
+  const recognized =
+    "momo 訂 單 編 號：DEMO - 123\n已 出 貨，物 流 單 號：BOX _ 987";
+  const notice = parseNotice(normalizeScreenshotText(recognized));
+  assert.equal(notice.merchant, "momo");
+  assert.equal(notice.orderNumber, "DEMO-123");
+  assert.equal(notice.trackingNumber, "BOX_987");
+  assert.equal(notice.state, "transit");
 });
 
 test("Gmail identifies structured transactions and excludes restock mail", () => {

@@ -15,6 +15,7 @@
     <script defer src="/app.js"></script>
     <script defer src="/cloud.js"></script>
     <script type="module" src="/auth.js"></script>
+    <script type="module" src="/screenshot-import.js"></script>
     <title>Parcel OS | 包裹總覽</title>
   </head>
   <body>
@@ -149,7 +150,7 @@
               class="button small secondary"
               type="button"
             >
-              貼上通知
+              匯入通知
             </button>
             <button
               id="copy-local"
@@ -253,15 +254,17 @@
       >
     </main>
 
-    <dialog id="import-dialog">
+    <dialog id="import-dialog" aria-labelledby="import-title">
       <form id="import-form">
         <div class="dialog-header">
-          <h2>貼上通知</h2>
+          <h2 id="import-title">匯入通知</h2>
           <button class="close" type="button" data-close aria-label="關閉">
             ×
           </button>
         </div>
-        <p id="import-hint">直接貼上訂單、簡訊或物流通知，下一步再核對資料。</p>
+        <p id="import-hint">
+          貼上通知文字、直接貼上截圖，或選取圖片。截圖會在此裝置辨識成文字。
+        </p>
         <label
           >通知文字<textarea
             name="notice"
@@ -273,6 +276,30 @@
             placeholder="例如：momo 訂單編號 DEMO-0001 已出貨，物流單號 DEMO-TRACK-01。"
           ></textarea>
         </label>
+        <div class="actions screenshot-actions">
+          <input
+            id="screenshot-file"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            hidden
+          />
+          <button
+            id="pick-screenshot"
+            class="button small secondary"
+            type="button"
+          >
+            選取截圖
+          </button>
+          <button
+            id="cancel-screenshot"
+            class="button small secondary"
+            type="button"
+            hidden
+          >
+            停止辨識
+          </button>
+        </div>
+        <p id="screenshot-status" role="status" hidden></p>
         <p id="import-error" class="form-error" role="alert" hidden></p>
         <div class="dialog-actions">
           <button class="button primary" type="submit">核對內容</button>
