@@ -6,6 +6,7 @@ const mediaTypes: Record<string, string> = {
   "parcels/index.html": "text/html; charset=utf-8",
   "styles.css": "text/css; charset=utf-8",
   "landing.css": "text/css; charset=utf-8",
+  "i18n.js": "text/javascript; charset=utf-8",
   "app.js": "text/javascript; charset=utf-8",
   "notices.js": "text/javascript; charset=utf-8",
   "screenshot-import.js": "text/javascript; charset=utf-8",

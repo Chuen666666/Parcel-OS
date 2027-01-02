@@ -1,11 +1,12 @@
 import { firebaseConfig } from "./firebase-config.js";
 
+const { appUrl, language, translate } = window.parcelLocale;
 const signInButton = document.getElementById("google-sign-in");
 const signOutButton = document.getElementById("google-sign-out");
 const status = document.getElementById("auth-status");
 
 function showStatus(message) {
-  status.textContent = message;
+  status.textContent = translate(message);
   status.hidden = !message;
 }
 
@@ -15,11 +16,11 @@ async function initializeAuthentication() {
     import("https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js"),
   ]);
   const auth = authSdk.getAuth(initializeApp(firebaseConfig));
-  auth.languageCode = "zh-TW";
+  auth.languageCode = language;
   const provider = new authSdk.GoogleAuthProvider();
   authSdk.onAuthStateChanged(auth, (user) => {
     if (user && !signOutButton) {
-      location.replace("/parcels/");
+      location.replace(appUrl("/parcels/"));
       return;
     }
     signInButton.hidden = Boolean(user);

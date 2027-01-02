@@ -13,6 +13,7 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="stylesheet" href="/styles.css" />
     <link rel="stylesheet" href="/landing.css" />
+    <script defer src="/i18n.js"></script>
     <script type="module" src="/auth.js"></script>
     <title>Parcel OS｜台灣網購包裹管理</title>
   </head>
@@ -24,6 +25,9 @@
         >
         <nav class="topbar-actions" aria-label="主要導覽">
           <a class="repository" href="#how-it-works">使用方式</a>
+          <a class="repository" id="language-switch" lang="en" hidden
+            >English</a
+          >
           <a class="button small secondary landing-link" href="/parcels/"
             >包裹總覽</a
           >
@@ -95,6 +99,7 @@
             </p>
             <a
               href="https://github.com/Chuen666666/Parcel-OS/blob/main/docs/merchant-notifications.md"
+              data-english-path="docs/merchant-notifications.en.md"
               >查看各平台通知對照表 <span aria-hidden="true">↗</span></a
             >
           </article>
@@ -116,6 +121,7 @@
         <a
           class="repository"
           href="https://github.com/Chuen666666/Parcel-OS/blob/main/docs/contributing.zh-TW.md"
+          data-english-path="CONTRIBUTING.md"
           >貢獻指南</a
         >
         <a

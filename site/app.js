@@ -1,9 +1,13 @@
-const statuses = {
+const { language, parcelCount, translate: t } = window.parcelLocale;
+const stateLabels = {
   preparing: "處理中",
   transit: "配送中",
   pickup: "待取件",
   done: "已完成",
 };
+const statuses = Object.fromEntries(
+  Object.entries(stateLabels).map(([state, label]) => [state, t(label)]),
+);
 
 const samples = [
   {
@@ -74,16 +78,26 @@ const samples = [
     state: "done",
     events: [["包裹已送達", "物流通知", "2026-12-27T12:32:00+08:00"]],
   },
-].map((parcel) => ({ ...parcel, sample: true, source: "示範資料" }));
+].map((parcel) => ({
+  ...parcel,
+  name: t(parcel.name),
+  merchant: t(parcel.merchant),
+  carrier: t(parcel.carrier),
+  sample: true,
+  source: "示範資料",
+}));
 
-const dateFormat = new Intl.DateTimeFormat("zh-TW", {
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-  timeZone: "Asia/Taipei",
-});
+const dateFormat = new Intl.DateTimeFormat(
+  language === "en" ? "en-GB" : "zh-TW",
+  {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "Asia/Taipei",
+  },
+);
 const storageKey = "parcel-os:parcels:v1";
 const sampleSettingKey = "parcel-os:show-samples";
 const byId = (id) => document.getElementById(id);
@@ -128,7 +142,7 @@ try {
   if (Array.isArray(saved)) localParcels = personalParcels = saved;
   sampleToggle.checked = localStorage.getItem(sampleSettingKey) === "true";
 } catch {
-  byId("feedback").textContent = "無法讀取此瀏覽器的包裹紀錄。";
+  byId("feedback").textContent = t("無法讀取此瀏覽器的包裹紀錄。");
 }
 
 function setStatus(element, state) {
@@ -137,9 +151,9 @@ function setStatus(element, state) {
 }
 
 function renderDetails(parcel) {
-  byId("detail-heading").textContent = parcel?.name || "選取包裹";
+  byId("detail-heading").textContent = parcel?.name || t("選取包裹");
   byId("detail-meta").textContent = parcel
-    ? parcel.merchant + " · " + parcel.source
+    ? parcel.merchant + " · " + t(parcel.source)
     : "";
   byId("detail-content").hidden = !parcel;
   byId("detail-empty").hidden = Boolean(parcel);
@@ -147,16 +161,16 @@ function renderDetails(parcel) {
 
   setStatus(byId("detail-status"), parcel.state);
   byId("edit-parcel").hidden = Boolean(parcel.sample);
-  byId("detail-carrier").textContent = parcel.carrier || "未填寫";
+  byId("detail-carrier").textContent = parcel.carrier || t("未填寫");
   byId("detail-reference").textContent =
-    [parcel.orderNumber, parcel.trackingNumber].filter(Boolean).join(" ／ ") ||
-    "未填寫";
-  byId("detail-payment").textContent = parcel.payment;
+    [parcel.orderNumber, parcel.trackingNumber].filter(Boolean).join(" / ") ||
+    t("未填寫");
+  byId("detail-payment").textContent = t(parcel.payment);
   timeline.replaceChildren();
   for (const [label, evidence, date] of parcel.events) {
     const entry = eventTemplate.content.cloneNode(true);
-    entry.querySelector("strong").textContent = label;
-    entry.querySelector("span").textContent = evidence;
+    entry.querySelector("strong").textContent = t(label);
+    entry.querySelector("span").textContent = t(evidence);
     const time = document.createElement("time");
     time.dateTime = date;
     time.textContent = dateFormat.format(new Date(date));
@@ -190,7 +204,7 @@ function render() {
       (parcel) => parcel.state === metric.dataset.count,
     ).length;
   }
-  byId("result-count").textContent = visible.length + " 件包裹";
+  byId("result-count").textContent = parcelCount(visible.length);
   byId("list-empty").hidden = visible.length !== 0;
   parcelList.replaceChildren();
   for (const parcel of visible) {
@@ -204,7 +218,7 @@ function render() {
     row.querySelector(".row-copy > span").textContent = [
       parcel.merchant,
       parcel.carrier,
-      parcel.sample ? "示範" : "",
+      parcel.sample ? t("示範") : "",
     ]
       .filter(Boolean)
       .join(" · ");
@@ -247,8 +261,8 @@ function openEditor(values, review) {
   byId("parcel-fields-label").hidden = !review;
   byId("back-to-notice").hidden = review?.source !== "文字匯入";
   byId("remove-parcel").hidden = !editingId || Boolean(review);
-  byId("parcel-dialog-title").textContent = review ? "核對通知" : "編輯包裹";
-  byId("save-parcel").textContent = "儲存包裹";
+  byId("parcel-dialog-title").textContent = t(review ? "核對通知" : "編輯包裹");
+  byId("save-parcel").textContent = t("儲存包裹");
   byId("save-parcel").disabled = false;
   formError.hidden = true;
   for (const name of formFields) {
@@ -274,13 +288,13 @@ function showNoticeSummary() {
     ["物流單號", values.trackingNumber],
     ["包裹進度", statuses[values.state]],
     ["物流或取件地點", values.carrier],
-    ["付款方式", values.payment],
+    ["付款方式", t(values.payment)],
   ]) {
     if (!value) continue;
     const pair = document.createElement("div");
     const term = document.createElement("dt");
     const description = document.createElement("dd");
-    term.textContent = label;
+    term.textContent = t(label);
     description.textContent = value;
     pair.append(term, description);
     summary.append(pair);
@@ -308,7 +322,7 @@ async function showNoticeReview(review, target) {
   byId("notice-target-label").hidden = !needsChoice;
   if (needsChoice) {
     const picker = byId("notice-target");
-    picker.replaceChildren(new Option("請選擇包裹", ""));
+    picker.replaceChildren(new Option(t("請選擇包裹"), ""));
     for (const item of review.matches) {
       const description = [
         item.name,
@@ -319,15 +333,17 @@ async function showNoticeReview(review, target) {
     }
     picker.value = target?.id || "";
   }
-  byId("notice-action").textContent = target
-    ? "將更新現有包裹。"
-    : needsChoice
-      ? "這則通知可能對應多件包裹，請先選擇。"
-      : review.values.orderNumber || review.values.trackingNumber
-        ? "核對後將加入包裹清單。"
-        : "這則通知沒有可比對的編號。核對後會新增包裹。";
+  byId("notice-action").textContent = t(
+    target
+      ? "將更新現有包裹。"
+      : needsChoice
+        ? "這則通知可能對應多件包裹，請先選擇。"
+        : review.values.orderNumber || review.values.trackingNumber
+          ? "核對後將加入包裹清單。"
+          : "這則通知沒有可比對的編號。核對後會新增包裹。",
+  );
   const save = byId("save-parcel");
-  save.textContent = target ? "儲存更新" : "加入清單";
+  save.textContent = t(target ? "儲存更新" : "加入清單");
   save.disabled = needsChoice && !target;
   showNoticeSummary();
 }
@@ -347,7 +363,7 @@ function saveParcels(next) {
   try {
     localStorage.setItem(storageKey, JSON.stringify(next));
   } catch {
-    formError.textContent = "無法儲存資料。請檢查瀏覽器是否允許網站儲存。";
+    formError.textContent = t("無法儲存資料。請檢查瀏覽器是否允許網站儲存。");
     formError.hidden = false;
     return false;
   }
@@ -366,7 +382,7 @@ sampleToggle.addEventListener("change", () => {
   try {
     localStorage.setItem(sampleSettingKey, String(sampleToggle.checked));
   } catch {
-    byId("feedback").textContent = "示範資料設定只會保留到關閉本頁為止。";
+    byId("feedback").textContent = t("示範資料設定只會保留到關閉本頁為止。");
   }
   render();
 });
@@ -401,7 +417,7 @@ importForm.addEventListener("submit", async (event) => {
   const text = importForm.elements.namedItem("notice").value.trim();
   const error = byId("import-error");
   if (!text) {
-    error.textContent = "請貼上通知文字。";
+    error.textContent = t("請貼上通知文字。");
     error.hidden = false;
     return;
   }
@@ -413,7 +429,7 @@ importForm.addEventListener("submit", async (event) => {
     const { parseNotice } = await noticeTools;
     if (await reviewNotice(parseNotice(text), "文字匯入")) importDialog.close();
   } catch (failure) {
-    error.textContent = failure.message;
+    error.textContent = t(failure.message);
     error.hidden = false;
   } finally {
     button.disabled = false;
@@ -425,7 +441,7 @@ parcelForm.addEventListener("submit", async (event) => {
   let values = readParcelFields();
   if (!values.name || !values.merchant) {
     byId("parcel-fields").open = true;
-    formError.textContent = "請輸入商品名稱和商家。";
+    formError.textContent = t("請輸入商品名稱和商家。");
     formError.hidden = false;
     return;
   }
@@ -461,7 +477,7 @@ parcelForm.addEventListener("submit", async (event) => {
     }
     await saveEditor(values, review);
   } catch (error) {
-    formError.textContent = error.message;
+    formError.textContent = t(error.message);
     formError.hidden = false;
   } finally {
     button.disabled = Boolean(noticeReview?.matches.length > 1 && !editingId);
@@ -474,7 +490,7 @@ async function saveEditor(values, review) {
   const events = oldParcel ? oldParcel.events.slice() : [];
   if (!oldParcel || oldParcel.state !== values.state) {
     events.unshift([
-      statuses[values.state],
+      stateLabels[values.state],
       review?.source || (oldParcel ? "手動更新" : source),
       new Date().toISOString(),
     ]);
@@ -506,16 +522,18 @@ async function saveEditor(values, review) {
   chooseFilter("all");
   parcelDialog.close();
   render();
-  byId("feedback").textContent = oldParcel ? "已更新包裹。" : "已加入包裹。";
+  byId("feedback").textContent = t(oldParcel ? "已更新包裹。" : "已加入包裹。");
 }
 
 byId("remove-parcel").addEventListener("click", () => {
   const parcel = personalParcels.find((entry) => entry.id === editingId);
   if (!parcel) return;
-  byId("remove-description").textContent =
-    (cloudActive ? "將從你的雲端帳號移除「" : "將從此瀏覽器移除「") +
-    parcel.name +
-    "」及其時間軸。";
+  byId("remove-description").textContent = t(
+    cloudActive
+      ? "將從你的雲端帳號移除「{name}」及其時間軸。"
+      : "將從此瀏覽器移除「{name}」及其時間軸。",
+    { name: parcel.name },
+  );
   removeDialog.showModal();
 });
 byId("remove-form").addEventListener("submit", async (event) => {
@@ -535,7 +553,7 @@ byId("remove-form").addEventListener("submit", async (event) => {
       )
         return;
     } catch (error) {
-      formError.textContent = error.message;
+      formError.textContent = t(error.message);
       formError.hidden = false;
       return;
     } finally {
@@ -547,7 +565,7 @@ byId("remove-form").addEventListener("submit", async (event) => {
     return;
   parcelDialog.close();
   render();
-  byId("feedback").textContent = "已移除包裹。";
+  byId("feedback").textContent = t("已移除包裹。");
 });
 
 render();

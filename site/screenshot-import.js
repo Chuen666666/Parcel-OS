@@ -1,5 +1,6 @@
 import { normalizeScreenshotText } from "./notices.js";
 
+const { translate } = window.parcelLocale;
 const dialog = document.getElementById("import-dialog");
 const form = document.getElementById("import-form");
 const notice = form.elements.namedItem("notice");
@@ -16,7 +17,8 @@ let active;
 class ScreenshotError extends Error {}
 
 function showStatus(message) {
-  if (status.textContent !== message) status.textContent = message;
+  const text = translate(message);
+  if (status.textContent !== text) status.textContent = text;
   status.hidden = !message;
 }
 

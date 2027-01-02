@@ -20,7 +20,7 @@ async function cloudRequest(path, method = "GET", data, user = cloudUser) {
 }
 
 function showCloudStatus(message) {
-  byId("cloud-status").textContent = message;
+  byId("cloud-status").textContent = t(message);
 }
 
 async function refreshCloud(user = cloudUser) {
@@ -48,7 +48,7 @@ function reviewButton(text, click) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "button small secondary";
-  button.textContent = text;
+  button.textContent = t(text);
   button.addEventListener("click", () => click(button));
   return button;
 }
@@ -59,12 +59,16 @@ function showGmailReview(result) {
   byId("gmail-sync").hidden = !connected;
   byId("gmail-disconnect").hidden = result.status === "disconnected";
   byId("gmail-review-panel").hidden = result.review.length === 0;
-  const lastSync = result.lastSyncedAt
-    ? "上次同步 " + dateFormat.format(new Date(result.lastSyncedAt)) + "。"
+  const syncStatus = byId("gmail-last-sync");
+  syncStatus.hidden = !result.lastSyncedAt;
+  syncStatus.textContent = result.lastSyncedAt
+    ? t("上次同步 {date}。", {
+        date: dateFormat.format(new Date(result.lastSyncedAt)),
+      })
     : "";
   showCloudStatus(
     connected
-      ? "Gmail 已連線，會定期擷取購物通知。" + lastSync
+      ? "Gmail 已連線，會定期擷取購物通知。"
       : result.status === "reauthorize"
         ? "Gmail 授權已失效，請重新授權。"
         : "已登入。授權 Gmail 後即可開始同步。",
@@ -79,7 +83,7 @@ function showGmailReview(result) {
       item.merchant,
       item.name,
       item.order_number || item.tracking_number,
-      "建議 " + statuses[item.suggested_state],
+      t("建議 {status}", { status: statuses[item.suggested_state] }),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -142,13 +146,15 @@ window.addEventListener("parcel-auth", async ({ detail: user }) => {
   byId("sample-controls").hidden = Boolean(user);
   for (const dialog of [removeDialog, parcelDialog, importDialog])
     if (dialog.open) dialog.close();
-  byId("storage-summary").textContent =
-    "查看出貨、取件與付款進度。目前使用此瀏覽器的包裹紀錄。";
+  byId("storage-summary").textContent = t(
+    "查看出貨、取件與付款進度。目前使用此瀏覽器的包裹紀錄。",
+  );
   for (const id of [
     "copy-local",
     "gmail-connect",
     "gmail-sync",
     "gmail-disconnect",
+    "gmail-last-sync",
     "gmail-review-panel",
   ])
     byId(id).hidden = true;
@@ -175,8 +181,9 @@ window.addEventListener("parcel-auth", async ({ detail: user }) => {
       if (dialog.open) dialog.close();
     await refreshCloud(user);
     if (generation !== cloudSession) return;
-    byId("storage-summary").textContent =
-      "包裹已連到你的雲端帳號。其他裝置登入相同帳號即可查看。";
+    byId("storage-summary").textContent = t(
+      "包裹已連到你的雲端帳號。其他裝置登入相同帳號即可查看。",
+    );
     if (status.gmail) await refreshGmail(user);
     else showCloudStatus("Gmail 同步尚未啟用。");
     const url = new URL(location.href);
@@ -198,7 +205,8 @@ window.addEventListener("parcel-auth", async ({ detail: user }) => {
 
 byId("copy-local").addEventListener("click", (event) =>
   runCloudAction(event.currentTarget, async (user) => {
-    if (!confirm("要將此瀏覽器的包裹基本資料複製到目前的雲端帳號嗎？")) return;
+    if (!confirm(t("要將此瀏覽器的包裹基本資料複製到目前的雲端帳號嗎？")))
+      return;
     const existing = new Set(personalParcels.map((parcel) => parcel.id));
     try {
       for (const parcel of localParcels) {
@@ -237,7 +245,7 @@ byId("gmail-sync").addEventListener("click", (event) =>
 );
 byId("gmail-disconnect").addEventListener("click", (event) =>
   runCloudAction(event.currentTarget, async (user) => {
-    if (!confirm("要撤銷 Gmail 授權並清除待確認通知嗎？")) return;
+    if (!confirm(t("要撤銷 Gmail 授權並清除待確認通知嗎？"))) return;
     await cloudRequest("/api/gmail", "DELETE", undefined, user);
     await refreshGmail(user);
   }),

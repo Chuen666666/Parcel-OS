@@ -12,6 +12,7 @@
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="stylesheet" href="/styles.css" />
+    <script defer src="/i18n.js"></script>
     <script defer src="/app.js"></script>
     <script defer src="/cloud.js"></script>
     <script type="module" src="/auth.js"></script>
@@ -26,6 +27,9 @@
         >
         <div class="topbar-actions">
           <a class="repository" href="/?view=about">使用說明</a>
+          <a class="repository" id="language-switch" lang="en" hidden
+            >English</a
+          >
           <a
             class="button small secondary repository-button"
             href="https://github.com/Chuen666666/Parcel-OS"
@@ -63,6 +67,7 @@
             <p id="cloud-status" role="status">
               先使用 Google 登入，再授權 Gmail。
             </p>
+            <p id="gmail-last-sync" hidden></p>
             <p id="auth-status" role="status" hidden></p>
           </div>
           <div class="actions">
@@ -239,6 +244,7 @@
           <a
             class="repository"
             href="https://github.com/Chuen666666/Parcel-OS/blob/main/docs/contributing.zh-TW.md"
+            data-english-path="CONTRIBUTING.md"
             >貢獻指南</a
           >
         </nav>
@@ -340,9 +346,9 @@
             <label
               >付款方式
               <select name="payment">
-                <option>未確認</option>
-                <option>已付款</option>
-                <option>貨到付款</option>
+                <option value="未確認">未確認</option>
+                <option value="已付款">已付款</option>
+                <option value="貨到付款">貨到付款</option>
               </select>
             </label>
             <label
