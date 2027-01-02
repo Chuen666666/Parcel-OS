@@ -19,8 +19,8 @@ Reviewed on 2027-01-02. This reference lists buyer notifications documented by t
 
 ## Import into Parcel OS
 
-- Email is a candidate for read-only Gmail sync. The table describes how platforms send notifications. Parcel OS still needs sample messages to verify each format it can extract.
-- Paste SMS, app, or LINE notification text into the [dashboard](https://parcel.chuen666666.com/parcels/) and review the extracted fields. For updates available only in order details, copy the relevant text from that page.
+- Gmail is the only automatic import source at this stage. The table lists the channels each store uses. Parcel OS verifies individual email formats against sample messages before supporting them.
+- Paste SMS, app, or LINE notification text into the [dashboard](https://parcel.chuen666666.com/parcels/?lang=en), or paste or select a screenshot to extract its text. Review the extracted fields before saving. For updates available only in order details, copy the relevant text from that page.
 - Keep the merchant, order or tracking identifier, date, and status for review. Use de-identified examples when reporting a parsing issue. Remove names, phone numbers, addresses, and pickup codes.
 
 [shopee-tracking]: https://help.shopee.tw/portal/4/article/79983

@@ -31,7 +31,7 @@ Open the [local dashboard](http://localhost:3000/parcels) to try text import wit
 
 ## Open a pull request
 
-1. Keep each commit focused. Update Traditional Chinese public documentation during active development. Refresh the English versions at release milestones.
+1. Keep each commit focused. Update Traditional Chinese public documentation during active development and align the English versions at release milestones. For changes to interface text, update the English translation in `site/i18n.js` and check both languages. Keep locale-dependent labels out of saved values and API payloads.
 2. Run format checks, type checks, and tests. Use Oxlint for code and the Nu HTML Checker for site HTML and CSS. The Nu checker requires Java. The dashboard scripts `site/app.js` and `site/cloud.js` share browser scope, so lint them together when checking cross-file bindings.
 
    ```sh
