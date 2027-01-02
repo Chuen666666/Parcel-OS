@@ -2,7 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
-import { classifyNotice } from "../server/gmail.ts";
+import { classifyNotice, gmailNoticeText } from "../server/gmail.ts";
 import { handleApi } from "../server/api.ts";
 import {
   matchNotice,
@@ -79,6 +79,58 @@ test("Gmail identifies structured transactions and excludes restock mail", () =>
   assert.equal(
     classifyNotice("service@momo.com.tw", "到店通知", "歡迎取件"),
     undefined,
+  );
+});
+
+test("HTML-only Gmail notices keep table labels and distinguish pickup from delivery", () => {
+  const encode = (text) => Buffer.from(text).toString("base64url");
+  const html = {
+    mimeType: "text/html",
+    body: {
+      data: encode(`<html><head><title>測試郵件</title></head><body>
+        <style>物流單號：WRONG-000</style>
+        <table><tr><td>訂單編號</td><td>TEST-123</td></tr>
+        <tr><td>物流單號：</td><td>BOX-987</td></tr>
+        <tr><td>商品名稱：</td><td>A &amp; B</td></tr></table>
+        <script>物流單號：WRONG-001</script></body></html>`),
+    },
+  };
+  const notice = gmailNoticeText({
+    mimeType: "multipart/mixed",
+    parts: [
+      {
+        mimeType: "text/plain",
+        filename: "attachment.txt",
+        body: { data: encode("物流單號：WRONG-002") },
+      },
+      { mimeType: "multipart/alternative", parts: [html] },
+    ],
+  });
+  assert.doesNotMatch(notice, /WRONG|測試郵件/);
+  assert.deepEqual(
+    classifyNotice("service@momo.com.tw", "已送達取貨門市", notice),
+    {
+      merchant: "momo",
+      name: "A & B",
+      carrier: "",
+      order_number: "TEST-123",
+      tracking_number: "BOX-987",
+      suggested_state: "pickup",
+    },
+  );
+  assert.equal(
+    gmailNoticeText({
+      mimeType: "multipart/alternative",
+      parts: [
+        html,
+        { mimeType: "text/plain", body: { data: encode("原始文字") } },
+      ],
+    }),
+    "原始文字",
+  );
+  assert.equal(
+    classifyNotice("service@momo.com.tw", "已送達", notice)?.suggested_state,
+    "done",
   );
 });
 
@@ -277,6 +329,107 @@ test("cloud notice commits preserve shipments, progress, and owner scope", async
     await assert.rejects(
       match("owner-a", "TEST-123", ""),
       (error) => error.code === "42501",
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test("reviewing successive Gmail notices updates one parcel with Gmail evidence", async () => {
+  const db = new PGlite();
+  try {
+    await migrate(db);
+    const owner = "gmail-fixture-owner";
+    const parcelId = "00000000-0000-4000-8000-000000000001";
+    await db.query("select public.parcel_set_gmail_connection($1, 'fixture')", [
+      owner,
+    ]);
+    let revision = null;
+    for (const [id, subject, tracking] of [
+      ["order", "訂購成功", ""],
+      ["ship", "出貨通知", "BOX-987"],
+      ["pickup", "已送達取貨門市", "BOX-987"],
+      ["late-order", "訂單確認", ""],
+    ]) {
+      const notice = classifyNotice(
+        "service@momo.com.tw",
+        subject,
+        `訂單編號：TEST-123\n商品名稱：測試商品\n物流單號：${tracking}\n物流公司：黑貓`,
+      );
+      assert.ok(notice);
+      await db.query(
+        `insert into public.parcel_gmail_review
+          (owner_id, connection_id, message_id, merchant, name, carrier, order_number, tracking_number, suggested_state, received_at)
+         select owner_id, connection_id, $2, $3, $4, $5, $6, $7, $8, now()
+         from public.parcel_gmail_connections where owner_id = $1`,
+        [
+          owner,
+          id,
+          notice.merchant,
+          notice.name,
+          notice.carrier,
+          notice.order_number,
+          notice.tracking_number,
+          notice.suggested_state,
+        ],
+      );
+      const match = await db.query(
+        "select id, tracking_number from public.parcel_notice_matches($1,$2,$3,$4,$5)",
+        [
+          owner,
+          notice.merchant,
+          notice.order_number,
+          notice.tracking_number,
+          notice.carrier,
+        ],
+      );
+      assert.deepEqual(
+        match.rows.map(({ id }) => id),
+        revision ? [parcelId] : [],
+      );
+      const apply = () =>
+        db.query(
+          "select public.parcel_import_notice($1,$2,$3,$4,$5,$6,$7,$8,'manual','unknown',$9,$10)",
+          [
+            owner,
+            parcelId,
+            notice.name,
+            notice.merchant,
+            notice.order_number,
+            tracking || match.rows[0]?.tracking_number || "",
+            notice.carrier,
+            notice.suggested_state,
+            revision,
+            id,
+          ],
+        );
+      await apply();
+      const [saved] = (
+        await db.query(
+          "select updated_at::text as revision from public.parcel_packages",
+        )
+      ).rows;
+      revision = saved.revision;
+      await assert.rejects(apply(), (error) => error.code === "PT409");
+    }
+    assert.deepEqual(
+      (
+        await db.query(
+          "select id, state, tracking_number from public.parcel_packages",
+        )
+      ).rows,
+      [{ id: parcelId, state: "pickup", tracking_number: "BOX-987" }],
+    );
+    assert.deepEqual(
+      (
+        await db.query(
+          "select state, evidence from public.parcel_events order by id",
+        )
+      ).rows,
+      ["preparing", "transit", "pickup"].map((state) => ({
+        state,
+        evidence: "gmail",
+      })),
     );
   } finally {
     await db.close();

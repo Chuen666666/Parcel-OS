@@ -1,3 +1,4 @@
+import { Parser } from "htmlparser2";
 import {
   ApiError,
   appOrigin,
@@ -19,7 +20,7 @@ const merchants = [
   ["books.com.tw", "博客來"],
 ] as const;
 const querySubjects =
-  /訂單成立|訂單確認|出貨|已寄出|到貨|到店|取件|配送|已送達/;
+  /訂單成立|訂單確認|訂購成功|出貨|已寄出|到貨|到店|到達門市|取[件貨]|配送|已送達/;
 const marketing = /補貨|到貨通知訂閱|促銷|折價券|折扣碼|優惠券|購物節|新品上市/;
 
 type Connection = {
@@ -30,7 +31,12 @@ type Connection = {
   status: "connected" | "reauthorize";
   lease_id: string;
 };
-type Part = { mimeType?: string; body?: { data?: string }; parts?: Part[] };
+type Part = {
+  mimeType?: string;
+  filename?: string;
+  body?: { data?: string };
+  parts?: Part[];
+};
 type Message = {
   id: string;
   internalDate?: string;
@@ -351,11 +357,45 @@ async function gmailRequest<T>(
   return (await response.json()) as T;
 }
 
-function plainText(part: Part | undefined): string {
-  if (!part) return "";
-  if (part.mimeType === "text/plain" && part.body?.data)
-    return decoder.decode(base64ToBytes(part.body.data)).slice(0, 40_000);
-  return part.parts?.map(plainText).find(Boolean) ?? "";
+function findBody(part: Part | undefined, mimeType: string): string {
+  if (!part || part.filename || part.mimeType === "message/rfc822") return "";
+  if (part.mimeType === mimeType && part.body?.data)
+    return decoder.decode(base64ToBytes(part.body.data));
+  for (const child of part.parts ?? []) {
+    const body = findBody(child, mimeType);
+    if (body.trim()) return body;
+  }
+  return "";
+}
+
+function htmlNoticeText(html: string): string {
+  const invisible = new Set(["head", "script", "style", "template"]);
+  const blocks = new Set(["p", "div", "li", "tr", "table", "section"]);
+  let skipped = 0;
+  let result = "";
+  const parser = new Parser({
+    onopentag(name) {
+      if (invisible.has(name)) skipped++;
+      if (!skipped && (name === "br" || blocks.has(name))) result += "\n";
+    },
+    ontext(value) {
+      if (!skipped) result += value.replace(/\s+/g, " ");
+    },
+    onclosetag(name) {
+      if (invisible.has(name)) skipped--;
+      if (!skipped && (name === "td" || name === "th")) result += " ";
+      if (!skipped && blocks.has(name)) result += "\n";
+    },
+  });
+  parser.end(html.slice(0, 250_000));
+  return result;
+}
+
+export function gmailNoticeText(payload: Part | undefined): string {
+  const plain = findBody(payload, "text/plain");
+  return (
+    plain.trim() ? plain : htmlNoticeText(findBody(payload, "text/html"))
+  ).slice(0, 40_000);
 }
 
 function transactionMerchant(from: string, subject: string) {
@@ -373,21 +413,25 @@ export function classifyNotice(from: string, subject: string, body: string) {
   if (!merchant || !body) return undefined;
   const lines = body.normalize("NFKC");
   const orderNumber =
-    /(?:訂單編號|訂單號碼|訂單號)[ \t]*:[ \t]*([a-z0-9_-]{4,70})(?=\s|$)/i.exec(
+    /(?:訂單編號|訂單號碼|訂單號)(?:[ \t]*:[ \t]*|[ \t]+)([a-z0-9_-]{4,70})(?=[\s,。.)]|$)/i.exec(
       lines,
     )?.[1] ?? "";
   const trackingNumber =
-    /(?:物流單號|託運單號|追蹤號碼|貨運單號)[ \t]*:[ \t]*([a-z0-9_-]{4,70})(?=\s|$)/i.exec(
+    /(?:物流單號|託運單號|追蹤號碼|貨運單號)(?:[ \t]*:[ \t]*|[ \t]+)([a-z0-9_-]{4,70})(?=[\s,。.)]|$)/i.exec(
       lines,
     )?.[1] ?? "";
   if (!orderNumber && !trackingNumber) return undefined;
-  const state = /已取件|已送達/.test(subject)
+  const state = /已取[件貨]|取[件貨]完成|已簽收/.test(subject)
     ? "done"
-    : /取件|到貨|到店/.test(subject)
+    : /取[件貨]|到貨|到店|到達門市|送達.*門市/.test(subject)
       ? "pickup"
-      : /出貨|已寄出|配送/.test(subject)
-        ? "transit"
-        : "preparing";
+      : /已送達/.test(subject)
+        ? "done"
+        : /尚未出貨|未出貨|準備出貨|備貨/.test(subject)
+          ? "preparing"
+          : /出貨|已寄出|配送/.test(subject)
+            ? "transit"
+            : "preparing";
   const name =
     /(?:商品名稱|商品)[ \t]*:[ \t]*([^\r\n]{1,100})/.exec(lines)?.[1]?.trim() ??
     "";
@@ -430,7 +474,11 @@ async function collectMessage(
       path,
       new URLSearchParams({ format: "full" }),
     );
-    const review = classifyNotice(from, subject, plainText(message.payload));
+    const review = classifyNotice(
+      from,
+      subject,
+      gmailNoticeText(message.payload),
+    );
     const date = new Date(Number(message.internalDate));
     if (!review || !Number.isFinite(date.getTime())) return;
     await database(env, "parcel_gmail_review", {
@@ -458,7 +506,7 @@ async function initialMessages(
   const q =
     "newer_than:14d {" +
     senders +
-    "} {subject:訂單 subject:出貨 subject:配送 subject:取件 subject:到貨}";
+    "} {subject:訂單 subject:訂購 subject:出貨 subject:配送 subject:取件 subject:取貨 subject:到貨 subject:到店 subject:送達 subject:門市}";
   const messages = await gmailRequest<MessageList>(
     access,
     "messages",
