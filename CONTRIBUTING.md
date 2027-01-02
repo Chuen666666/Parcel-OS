@@ -31,7 +31,7 @@ Open the [local dashboard](http://localhost:3000/parcels) to try text import wit
 
 ## Open a pull request
 
-1. Keep each commit focused. Update both language versions when changing shared public documentation.
+1. Keep each commit focused. Update Traditional Chinese public documentation during active development. Refresh the English versions at release milestones.
 2. Run format checks, type checks, and tests. Use Oxlint for code and the Nu HTML Checker for site HTML and CSS. The Nu checker requires Java. The dashboard scripts `site/app.js` and `site/cloud.js` share browser scope, so lint them together when checking cross-file bindings.
 
    ```sh

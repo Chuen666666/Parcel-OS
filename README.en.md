@@ -5,6 +5,8 @@
 
 [繁體中文](README.md) · English
 
+The [Traditional Chinese README](README.md) tracks current development. This English guide is refreshed at release milestones.
+
 Parcel OS tracks orders and parcels across shopping platforms in Taiwan. Bring notifications from marketplaces, brand websites, and independent shops into one dashboard for shipping, convenience-store pickup, and payment status.
 
 [Live site](https://parcel.chuen666666.com/) · [Dashboard](https://parcel.chuen666666.com/parcels/) · [Help](https://parcel.chuen666666.com/?view=about) · [Report an issue](https://github.com/Chuen666666/Parcel-OS/issues/new)
@@ -34,7 +36,7 @@ Next.js provides local development and shares the TypeScript API and Supabase Po
 | Merchant recognition    | Expand generic extraction and maintain versioned merchant rules and fixtures for Traditional Chinese, Simplified Chinese, and English notifications.                            |
 | Shipping and payments   | Expand coverage for carriers, pickup reminders, split shipments, cash on delivery, cancellations, returns, and refunds. Prefer official APIs or tracking links.                 |
 | Notification sources    | Evaluate Outlook, authorized Android notifications, and user-configured iOS Shortcuts. Pasting text remains available for SMS and app notifications.                            |
-| Bilingual documentation | Maintain the Traditional Chinese and English README, contributing guide, and platform reference together. Translate substantive changes to public documentation.                |
+| Bilingual documentation | Track feature work in Traditional Chinese and refresh the English public documentation at release milestones.                                                                   |
 | Interface languages     | Add a Traditional Chinese and English switch for the landing page, dashboard, and user-facing messages. Keep Traditional Chinese as the default and save the user's preference. |
 | Other interfaces        | Evaluate native apps, push notifications, LINE, Discord, and household sharing.                                                                                                 |
 

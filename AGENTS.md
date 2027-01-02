@@ -3,7 +3,7 @@
 ## Product scope
 
 - Use [README.md](README.md) for the product scope, roadmap, and public deployment. This guide covers engineering decisions and verification.
-- Maintain the Traditional Chinese and English versions of public documentation together. Use [CONTRIBUTING.md](CONTRIBUTING.md) for the public contribution workflow.
+- Use Traditional Chinese public documentation to track active feature work. Refresh English documents at release milestones and defer interface localization until the core workflow is stable. Use [CONTRIBUTING.md](CONTRIBUTING.md) for the public contribution workflow.
 - The first release is a responsive web app and PWA for shoppers in Taiwan. Prioritize scheduled, read-only Gmail sync and manual text import. Start with merchants and message types supported by verified examples.
 - `site/` contains the public introduction at `/` and the dashboard at `/parcels/`. Signed-in visitors on the home page go to their dashboard and can open the introduction through `/?view=about`. Sample parcels are opt-in for guests. Next.js and the production Cloudflare Worker share the TypeScript API in `server/` and the Supabase data model.
 - Browser extensions and iOS Share Extensions are out of scope. Use user-directed text import for sources that lack authorized automated access. Use official carrier APIs or tracking links and respect website access restrictions.
@@ -14,7 +14,7 @@
 - Normalize incoming MIME, safe HTML, and plain text before classification. Keep classification, field extraction, matching, and transition validation separate. Account for marketing messages that reuse transactional wording. Use versioned merchant templates with fixtures and generic extraction for unfamiliar merchants.
 - Prefer exact merchant order IDs, carrier-scoped tracking numbers, or verified payment references. Route ambiguous matches to review. Store source evidence and event time for accepted changes, and maintain an auditable event history. Keep cancellation, return, refund, and pickup evidence distinct.
 - Both pasted text and Gmail reviews use the same preview and matching flow. A new tracking number distinguishes split shipments; an existing placeholder can take that number when it is the only compatible parcel. Imported fulfillment updates only advance the stored state.
-- The next input iteration should support user-provided clipboard images and screenshot uploads. Feed recognized text into the existing preview, prefer on-device recognition, and keep raw images outside stored parcel records.
+- Screenshot import runs Tesseract.js in a browser worker with same-origin language and runtime assets. Feed recognized text into the same editable notice field before matching. Do not send or store the image. Keep the static interface unless a feature warrants a framework.
 - Make message processing, order creation, and event application idempotent across retries and concurrent workers. Persist processing results before advancing the Gmail history cursor. Handle missing or expired cursors with resync and revoked access with reauthorization. Later push notifications are sync hints and must support catch-up polling.
 - Keep AI off by default. AI-generated field suggestions require deterministic validation before they can affect verified records.
 

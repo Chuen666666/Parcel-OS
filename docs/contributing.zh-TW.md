@@ -31,7 +31,7 @@ pnpm dev
 
 ## 送出 Pull Request
 
-1. 依改動目的拆分 commit。若修改兩個語言版本共用的公開說明，請同步更新中英文。
+1. 依改動目的拆分 commit。功能開發期間先更新繁中公開文件，英文版在里程碑版本統一整理。
 2. 執行格式、型別檢查和測試。程式碼使用 Oxlint，網站的 HTML 和 CSS 使用 Nu HTML Checker 驗證。Nu 檢查器需要 Java。`site/app.js` 和 `site/cloud.js` 共用瀏覽器作用域，檢查跨檔變數時請合併執行 lint。
 
    ```sh
